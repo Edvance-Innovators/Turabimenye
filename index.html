@@ -437,6 +437,212 @@
             .flyer__portrait { width: 56px; height: 56px; }
         }
 
+        /* ==================== SHARE SHEET: picture first, link under it ==================== */
+        .share-sheet-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 24, 62, 0.58);
+            backdrop-filter: blur(7px);
+            -webkit-backdrop-filter: blur(7px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 10060;
+            animation: fadeIn 0.2s ease;
+        }
+        .share-sheet {
+            width: min(560px, 100%);
+            max-height: min(92vh, 920px);
+            overflow-y: auto;
+            padding-bottom: 18px;
+            border-radius: 22px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            background: linear-gradient(180deg, #f7faff 0%, #e9f0fd 100%);
+            box-shadow: 0 24px 60px rgba(6, 16, 52, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+        .share-sheet-head {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 12px 12px 18px;
+            border-radius: 21px 21px 0 0;
+            border-bottom: 1px solid rgba(9, 22, 66, 0.35);
+            background-image: var(--ref-gloss), var(--ref-bar);
+            box-shadow: var(--ref-edge);
+            color: #fff;
+        }
+        .share-sheet-head h3 {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.02rem;
+            --af-2: var(--theme-yellow);
+        }
+        .share-sheet-head h3 .af-ico { width: 21px; height: 21px; }
+        .share-sheet-close {
+            margin-left: auto;
+            width: 30px;
+            height: 30px;
+            padding: 7px;
+            box-sizing: border-box;
+            border: 1px solid rgba(255, 255, 255, 0.34);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            cursor: pointer;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+        .share-sheet-close:hover { background: rgba(255, 255, 255, 0.28); }
+        .share-sheet-close .af-ico { width: 100%; height: 100%; }
+
+        /* segmented mode strip: the picture to share, card render or original photo */
+        .share-sheet-modes {
+            display: flex;
+            gap: 6px;
+            margin: 14px 16px 12px;
+            padding: 6px;
+            border-radius: 14px;
+            background-image: var(--ref-gloss), var(--ref-bar);
+            box-shadow: var(--ref-edge);
+        }
+        .share-mode-btn {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 9px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 10px;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.86);
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.18s ease, color 0.18s ease;
+        }
+        .share-mode-btn .af-ico { width: 17px; height: 17px; --af-2: rgba(255, 255, 255, 0.85); }
+        .share-mode-btn:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+        .share-mode-btn.is-on {
+            background: var(--ref-row);
+            color: var(--ui-ink);
+            border-color: rgba(255, 255, 255, 0.7);
+            box-shadow: 0 2px 8px rgba(6, 16, 52, 0.28), inset 0 1px 0 #fff;
+        }
+        .share-mode-btn.is-on .af-ico { --af-2: #C8820A; }
+
+        /* recessed tray holding the picture, above the link row */
+        .share-sheet-picture {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin: 0 16px;
+            padding: 10px;
+            border: 1px solid rgba(9, 22, 66, 0.18);
+            border-radius: 16px;
+            background: linear-gradient(180deg, #e7eefc 0%, #f7faff 100%);
+            box-shadow: var(--ref-groove);
+        }
+        /* the card keeps its own shape at the full tray width, the photo is capped by height
+           so a very tall picture never pushes the link out of sight */
+        .share-sheet-picture canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 12px;
+            background: #fff;
+        }
+        .share-sheet-picture img {
+            display: block;
+            width: auto;
+            height: auto;
+            max-width: 100%;
+            max-height: 52vh;
+            margin: 0 auto;
+            border-radius: 12px;
+            background: #fff;
+        }
+        .share-sheet-picture canvas[hidden],
+        .share-sheet-picture img[hidden] { display: none; }
+        .share-sheet-picture figcaption { font-size: 0.72rem; color: #5a6b8c; text-align: center; }
+        .share-sheet-picture figcaption[hidden] { display: none; }
+
+        .share-sheet-linkrow { display: flex; align-items: center; gap: 8px; margin: 14px 16px 0; }
+        .share-sheet-linkrow input {
+            flex: 1;
+            min-width: 0;
+            padding: 12px 14px;
+            border: var(--ref-hair);
+            border-radius: 12px;
+            background: var(--ref-row);
+            box-shadow: var(--ref-groove);
+            color: var(--ui-ink);
+            font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+            font-size: 0.84rem;
+        }
+        .share-sheet-linkrow input:focus { outline: 2px solid rgba(47, 92, 240, 0.55); outline-offset: 1px; }
+        .share-sheet-sr {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+        }
+
+        .share-pill {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 11px 16px;
+            border: 1px solid rgba(9, 22, 66, 0.22);
+            border-radius: 999px;
+            background-image: var(--ref-gloss), var(--ref-row);
+            box-shadow: var(--ui-raise-sm), var(--ref-edge);
+            color: var(--ui-ink);
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+        }
+        .share-pill:hover { transform: translateY(-1px); }
+        .share-pill:active { transform: translateY(1px); box-shadow: inset 0 2px 6px rgba(7, 20, 64, 0.28); }
+        .share-pill .af-ico { width: 17px; height: 17px; --af-2: #C8820A; }
+        .share-pill-primary {
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.34);
+            background-image: var(--ref-gloss), var(--btn-fill);
+        }
+        .share-pill-primary .af-ico { --af-2: var(--theme-yellow); }
+        .share-sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 16px 0; }
+        .share-sheet-actions .share-pill-primary { flex: 1 1 230px; }
+        .share-sheet-hint { margin: 10px 18px 0; font-size: 0.72rem; color: #5a6b8c; line-height: 1.5; }
+
+        @media (max-width: 520px) {
+            .share-sheet-modes,
+            .share-sheet-picture,
+            .share-sheet-linkrow,
+            .share-sheet-actions { margin-left: 12px; margin-right: 12px; }
+            .share-sheet-linkrow { flex-wrap: wrap; }
+            .share-sheet-linkrow input { flex: 1 1 100%; }
+            .share-sheet-picture img { max-height: 40vh; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .share-sheet-overlay { animation: none; }
+            .share-mode-btn, .share-pill { transition: none; }
+            .share-pill:hover, .share-mode-btn:hover { transform: none; }
+        }
+
         /* ==================== LOGIN MODAL STYLES (BLUE + YELLOW) ==================== */
         .login-modal-overlay {
             position: fixed;
@@ -776,18 +982,16 @@
             display: flex; gap: 8px;
             flex-wrap: wrap; margin: 12px 0;
         }
+        /* Layout only — the fill, label and glow of this row live in the
+           "FLYER-COLOURED ACTION ROW" block of styles.css, which follows the
+           colour of each flyer. */
         .interaction-btn {
-            background: #34495e; color: white;
-            border: none; padding: 8px 16px;
-            border-radius: 30px; cursor: pointer;
+            padding: 8px 16px;
+            cursor: pointer;
             display: inline-flex; align-items: center;
             gap: 6px; font-size: 0.85rem;
             transition: all 0.2s ease;
         }
-        .interaction-btn:hover { transform: scale(1.02); }
-        .interaction-btn.liked { background: #e74c3c; color: white; }
-        .interaction-btn.knew-active { background: #2ecc71; color: white; }
-        .interaction-btn.didntknow-active { background: #e67e22; color: white; }
         .interaction-btn.disabled { opacity: 0.7; cursor: not-allowed; }
         .btn-label { font-size: 0.75rem; }
         .session-badge {
@@ -911,6 +1115,36 @@
             <div class="proverb-trans-modal" onclick="event.stopPropagation()">
                 <button type="button" class="proverb-trans-close" onclick="hideProverbTranslations(event)" aria-label="Gufunga"><svg class="af-ico" aria-hidden="true"><use href="#af-close"></use></svg></button>
                 <div id="proverbTranslations"></div>
+            </div>
+        </div>
+
+        <!-- Share sheet: the story picture (or a render of the flyer card) above the link -->
+        <div id="shareSheet" class="share-sheet-overlay" style="display: none;" role="dialog" aria-modal="true"
+            aria-labelledby="shareSheetTitle" onclick="hideShareSheet(event)">
+            <div class="share-sheet" onclick="event.stopPropagation()">
+                <div class="share-sheet-head">
+                    <h3 id="shareSheetTitle"><svg class="af-ico" aria-hidden="true"><use href="#af-link"></use></svg> Sangiza iyi nkuru</h3>
+                    <button type="button" class="share-sheet-close" onclick="hideShareSheet(event)" aria-label="Gufunga"><svg class="af-ico" aria-hidden="true"><use href="#af-close"></use></svg></button>
+                </div>
+                <div class="share-sheet-modes" role="group" aria-label="Hitamo ifoto yo sangiza">
+                    <button type="button" class="share-mode-btn is-on" id="shareModeCard" onclick="setShareMode('card')"><svg class="af-ico" aria-hidden="true"><use href="#af-wall"></use></svg> Ikarita</button>
+                    <button type="button" class="share-mode-btn" id="shareModeStory" onclick="setShareMode('story')"><svg class="af-ico" aria-hidden="true"><use href="#af-image"></use></svg> Ifoto y&#39;inkuru</button>
+                </div>
+                <figure class="share-sheet-picture">
+                    <canvas id="shareCardCanvas" width="1000" height="800"></canvas>
+                    <img id="shareStoryImg" alt="Ifoto y&#39;iyi nkuru" hidden>
+                    <figcaption id="sharePictureNote" hidden></figcaption>
+                </figure>
+                <div class="share-sheet-linkrow">
+                    <label class="share-sheet-sr" for="shareLinkInput">Link y&#39;iyi nkuru</label>
+                    <input type="text" id="shareLinkInput" readonly onclick="this.select()">
+                    <button type="button" class="share-pill" onclick="copyShareSheetLink(this)"><svg class="af-ico" aria-hidden="true"><use href="#af-check"></use></svg> <span class="ss-label">Kopora</span></button>
+                </div>
+                <div class="share-sheet-actions">
+                    <button type="button" class="share-pill share-pill-primary" onclick="shareSheetSend(this)"><svg class="af-ico" aria-hidden="true"><use href="#af-africa"></use></svg> <span class="ss-label">Sangiza ifoto + link</span></button>
+                    <button type="button" class="share-pill" onclick="downloadShareSheetImage()"><svg class="af-ico" aria-hidden="true"><use href="#af-save"></use></svg> <span>Bika ifoto</span></button>
+                </div>
+                <p class="share-sheet-hint">Ifoto iri hejuru ni yo ijyana na link iyo usangije app yakira amashusho; niba itayakira, link gusa ihita ifungura iyi nkuru.</p>
             </div>
         </div>
 

@@ -3566,6 +3566,11 @@ button .af-ico, .nav-tab .af-ico, .filter-option .af-ico, .view-btn .af-ico,
 #wrzkkToasts > .toast-warning .af-ico { color: #c8820a; }
 #wrzkkToasts > .toast-error .af-ico { color: #cf3f36; }
 
+/* A confirmation raised from inside a modal (the share sheet sits at 10060) has to be
+   seen, so the toast column outranks every overlay. The wrapper carries an inline
+   z-index of 4000, which is why this needs !important. */
+#wrzkkToasts { z-index: 10070 !important; }
+
 /* ====================================================================
    REFERENCE SHEET v2 - Images/elements-web-design-big-set-26046232.jpg
    --------------------------------------------------------------------
@@ -3788,13 +3793,191 @@ button .af-ico, .nav-tab .af-ico, .filter-option .af-ico, .view-btn .af-ico,
     --af-2: var(--theme-yellow);
 }
 
+/* ====================================================================
+   FLYER-COLOURED ACTION ROW
+   Like / comment / knew / didn't know / Sangiza used to wear the same blue on
+   every poster. Each button now takes the colour of its own flyer: --fc-a and
+   --fc-b are that poster's two stops shifted down together by the least amount
+   that still lets a white label and white line-art clear WCAG AA 4.5:1 on BOTH
+   ends, and --fc-hi is a pale tint of the same hue thrown around the button as
+   a soft double shadow, so the control looks lit from inside the card instead
+   of stuck on top of it. No sheen layer is painted over these fills: any white
+   gloss on top of the lighter stop pulls the label back under 4.5:1.
+   An answered vote flips to a lit pastel of its own semantic hue with a dark
+   label, so "you already did this" still reads at a glance.
+   ==================================================================== */
+.flyer-card.color-1 { --fc-a: #ae221a; --fc-b: #e42512; --fc-hi: #e79188; }      /* Coral Red */
+.flyer-card.color-2 { --fc-a: #0d6159; --fc-b: #14857a; --fc-hi: #8ee1d9; }      /* Turquoise */
+.flyer-card.color-3 { --fc-a: #145686; --fc-b: #177bc1; --fc-hi: #8cbfe4; }      /* Sky Blue */
+.flyer-card.color-4 { --fc-a: #135d34; --fc-b: #20874c; --fc-hi: #95dab3; }      /* Forest Green */
+.flyer-card.color-5 { --fc-a: #694405; --fc-b: #9e6d11; --fc-hi: #e4c58b; }      /* Sun Amber */
+.flyer-card.color-6 { --fc-a: #6745c2; --fc-b: #855ddf; --fc-hi: #aa92dd; }      /* Royal Purple */
+.flyer-card.color-7 { --fc-a: #7c3c08; --fc-b: #bd5900; --fc-hi: #efb480; }      /* Orange */
+.flyer-card.color-8 { --fc-a: #33506f; --fc-b: #4c6e93; --fc-hi: #a6b7c9; }      /* Slate Blue */
+.flyer-card.color-9 { --fc-a: #91224f; --fc-b: #e1246b; --fc-hi: #e28ead; }      /* Rose */
+.flyer-card.color-10 { --fc-a: #4a2e8a; --fc-b: #6a48b0; --fc-hi: #b0a0cf; }     /* Indigo */
+.flyer-card.color-11 { --fc-a: #2a2e36; --fc-b: #454b56; --fc-hi: #b1b6be; }     /* Charcoal */
+.flyer-card.color-12 { --fc-a: #1856c2; --fc-b: #1972e6; --fc-hi: #8bb2e4; }     /* Bright Blue */
+.flyer-card.color-13 { --fc-a: #485318; --fc-b: #6d7c27; --fc-hi: #cbd59a; }     /* Olive */
+.flyer-card.color-14 { --fc-a: #8b1f35; --fc-b: #b23255; --fc-hi: #d798a9; }     /* Burgundy */
+.flyer-card.color-15 { --fc-a: #0e595f; --fc-b: #15828a; --fc-hi: #8fdbe1; }     /* Deep Teal */
+/* a card that never got a colour keeps the theme blue */
+.flyer-card:not([class*="color-"]) { --fc-a: #1c3bc0; --fc-b: #2f5cf0; --fc-hi: #a9c0f7; }
+
+.flyer-card .interaction-btn {
+    --fc-ink: #ffffff;
+    background: linear-gradient(135deg, var(--fc-a, #1c3bc0), var(--fc-b, #2f5cf0)) !important;
+    border: 1px solid color-mix(in srgb, var(--fc-hi, #a9c0f7) 55%, transparent) !important;
+    color: var(--fc-ink) !important;
+    /* the old blanket contrast boost desaturated these fills and pushed the
+       light end back under the AA budget */
+    filter: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--fc-hi, #a9c0f7) 20%, transparent),
+        0 2px 9px color-mix(in srgb, var(--fc-hi, #a9c0f7) 55%, transparent),
+        0 0 20px color-mix(in srgb, var(--fc-hi, #a9c0f7) 36%, transparent),
+        inset 0 -2px 0 rgba(6, 16, 36, 0.22) !important;
+}
+/* the line-art follows the label, not the hard-coded white */
+.flyer-card .interaction-btn .btn-ico { color: inherit; }
+
+/* hover: the fill settles a shade deeper while the halo opens up, which reads
+   as brightening without costing the label its contrast */
+.flyer-card .interaction-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--fc-a, #1c3bc0) 90%, #061024),
+        color-mix(in srgb, var(--fc-b, #2f5cf0) 90%, #061024)) !important;
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--fc-hi, #a9c0f7) 34%, transparent),
+        0 5px 15px color-mix(in srgb, var(--fc-hi, #a9c0f7) 70%, transparent),
+        0 0 30px color-mix(in srgb, var(--fc-hi, #a9c0f7) 50%, transparent),
+        inset 0 -2px 0 rgba(6, 16, 36, 0.26) !important;
+    transform: translateY(-2px);
+}
+.flyer-card .interaction-btn:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: inset 0 2px 6px rgba(6, 16, 36, 0.38) !important;
+}
+.flyer-card .interaction-btn:focus-visible {
+    outline: 2px solid var(--fc-hi, #a9c0f7) !important;
+    outline-offset: 2px !important;
+}
+
+/* answered: a pale lit version of the semantic hue with a dark label, so the
+   button still glows but can never be mistaken for an open choice */
+.flyer-card .interaction-btn.liked {
+    --fc-a: #eca9a2; --fc-b: #e5776b; --fc-hi: #ebb3ad; --fc-ink: #400d08;
+}
+.flyer-card .interaction-btn.knew-active {
+    --fc-a: #a9e5c2; --fc-b: #77daa1; --fc-hi: #b3e5c8; --fc-ink: #0d3a20;
+}
+.flyer-card .interaction-btn.didntknow-active {
+    --fc-a: #edc5a1; --fc-b: #e6a46a; --fc-hi: #eccaac; --fc-ink: #402207;
+}
+/* restated here because the older pass pinned flat #e74c3c / #2ecc71 / #e67e22
+   with !important on these same selectors, which would outrank the recipe above */
+.flyer-card .interaction-btn.liked,
+.flyer-card .interaction-btn.knew-active,
+.flyer-card .interaction-btn.didntknow-active {
+    background: linear-gradient(135deg, var(--fc-a), var(--fc-b)) !important;
+    color: var(--fc-ink) !important;
+    border-color: color-mix(in srgb, var(--fc-hi) 60%, transparent) !important;
+}
+/* a dark label wants the opposite hover: lift the fill instead of sinking it */
+.flyer-card .interaction-btn.liked:hover:not(:disabled),
+.flyer-card .interaction-btn.knew-active:hover:not(:disabled),
+.flyer-card .interaction-btn.didntknow-active:hover:not(:disabled) {
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--fc-a) 90%, #ffffff),
+        color-mix(in srgb, var(--fc-b) 90%, #ffffff)) !important;
+}
+
+/* ====================================================================
+   QUIET CONTROLS ON A LIGHT PANEL
+   --------------------------------------------------------------------
+   The blanket "quiet glass" pass paints secondary controls with --ui-glass
+   (white at 9-26% alpha) and a white label. That is correct on the deep
+   blue page and invisible on a pale one: inside the dial's date-story
+   sheet the ‹ › ✕, "Uyu munsi", the language pill and the other-stories
+   chips measured 1.0-1.1:1, and the account caret and the translation
+   card's close disc measured the same. Only inside those pale containers
+   the same controls take an opaque soft-blue chip, navy ink and a dark
+   amber icon detail, so they read on the panel and on a story poster
+   alike. Deliberately solid states (.is-primary/.active) and the gold
+   accent actions keep their own colours; the chosen date chip only sinks
+   to a deeper blue so its white label clears AA.
+   ==================================================================== */
+:root {
+    --lp-chip: linear-gradient(150deg, #e9f0ff 0%, #d2ddf8 58%, #e1e9fd 100%);
+    --lp-chip-hi: linear-gradient(150deg, #f5f8ff 0%, #dbe6fc 100%);
+    --lp-ink: #16336e;
+    --lp-edge: rgba(28, 58, 134, 0.30);
+    --lp-warm: #8a5804;        /* the --af-2 detail that survives a pale chip */
+}
+:is(.hist-modal, .acct-bar, .acct-menu, .proverb-trans-modal, .modal-content,
+    .stat-card, .manager-card, .settings-card, .story-preview, .format-example,
+    .parser-section, .comment-item, .saved-item, .filter-dropdown-content)
+  :is(.hist-close, .close-btn, .proverb-trans-close, .saved-del, .acct-caret,
+      .hist-nav button, .hist-lang, .hist-others button, .hist-kw span,
+      .shared-btn, .return-link, .name-pill, .view-btn, .num-tab, .nav-tab,
+      .proverb-lang-btn, .filter-dropdown-btn, .action-btn, .pl-option) {
+    /* opaque: a translucent chip would pick up whatever poster colour sits
+       behind it, which is how .hist-lang and the keyword chips fell to 2:1 */
+    background: var(--lp-chip) !important;
+    background-image: var(--lp-chip) !important;
+    color: var(--lp-ink) !important;
+    border: 1px solid var(--lp-edge) !important;
+    box-shadow: var(--ref-edge), 0 2px 8px rgba(9, 22, 66, 0.16) !important;
+    --af-2: var(--lp-warm);
+}
+/* delete keeps its warning hue, just no longer in white on white
+   (button. is there so this ties with the group above and wins on order) */
+:is(.hist-modal, .acct-menu, .saved-item, .manager-card, .stat-card) button.saved-del {
+    color: #a52a1e !important;
+}
+:is(.hist-modal, .acct-bar, .acct-menu, .proverb-trans-modal, .modal-content,
+    .stat-card, .manager-card, .settings-card, .story-preview, .format-example,
+    .parser-section, .comment-item, .saved-item, .filter-dropdown-content)
+  :is(.hist-close, .close-btn, .proverb-trans-close, .saved-del, .acct-caret,
+      .hist-nav button, .hist-lang, .hist-others button, .shared-btn, .return-link,
+      .view-btn, .num-tab, .nav-tab, .proverb-lang-btn, .filter-dropdown-btn,
+      .action-btn):hover {
+    background: var(--lp-chip-hi) !important;
+    background-image: var(--lp-chip-hi) !important;
+    box-shadow: var(--ref-edge), 0 5px 14px rgba(9, 22, 66, 0.20) !important;
+}
+/* the yellow focus ring disappears on a white panel the same way the glass did */
+:is(.hist-modal, .acct-bar, .acct-menu, .proverb-trans-modal, .modal-content,
+    .stat-card, .manager-card, .story-preview, .comment-item, .saved-item,
+    .filter-dropdown-content) :is(.hist-close, .close-btn, .proverb-trans-close,
+    .saved-del, .acct-caret, .hist-nav button, .hist-lang, .hist-others button,
+    .shared-btn, .return-link, .view-btn, .num-tab, .nav-tab, .proverb-lang-btn,
+    .filter-dropdown-btn, .action-btn):focus-visible {
+    outline: 3px solid rgba(28, 58, 134, 0.72) !important;
+    outline-offset: 2px;
+}
+/* the story being read: the same blue, deep enough to hold a white label */
+.hist-modal .hist-others button.is-on {
+    background: linear-gradient(135deg, #1c3bc0, #2f5cf0) !important;
+    background-image: linear-gradient(135deg, #1c3bc0, #2f5cf0) !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.52) !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .nav-tab, .manager-tab, .view-btn, .extract-btn, .login-btn, .action-btn,
     .manager-btn, .pl-btn, .hist-ask button, .shared-btn, .download-btn, .proverb-refresh,
     .quote-roll-arrow, .close-btn, .hist-close, .filter-dropdown-btn > .af-ico,
-    .style-option, .filter-option, .num-tab, .manager-tab, .clear-filter { transition: none !important; }
+    .style-option, .filter-option, .num-tab, .manager-tab, .clear-filter,
+    .hist-nav button, .hist-lang, .hist-others button, .acct-caret, .saved-del,
+    .proverb-trans-close, .flyer-card .interaction-btn { transition: none !important; }
     .nav-tab:hover, .extract-btn:hover, .login-btn:hover, .manager-btn.primary:hover,
-    .pl-btn:not(.ghost):hover, .filter-dropdown-btn:hover, .style-option:hover {
+    .pl-btn:not(.ghost):hover, .filter-dropdown-btn:hover, .style-option:hover,
+    .hist-nav button:hover, .hist-lang:hover, .hist-others button:hover,
+    .acct-caret:hover, .saved-del:hover, .proverb-trans-close:hover,
+    .flyer-card .interaction-btn:hover:not(:disabled) {
         transform: none !important;
     }
 }

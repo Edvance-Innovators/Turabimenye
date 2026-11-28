@@ -1116,15 +1116,56 @@ function slugifyFlyerTitle(text) {
         .slice(0, 60);
 }
 
+// The sheet puts a picture above the created link, because a bare URL carries nothing
+// in WhatsApp or SMS. Either a render of the flyer card (painted on canvas in the same
+// poster language the collection uses) or the story's own image, and the same picture is
+// attached to the native share wherever the app accepts files.
+const SHARE_CARD = { w: 1000, h: 800, img: 500, r: 26 };
+const shareSheet = {
+    flyer: null, url: '', mode: 'card',
+    img: null, blob: null, objUrl: '', file: null, tainted: false, token: 0
+};
+
+function shareLinkFor(flyer) {
+    const shortId = String(flyer.id).slice(0, 8);
+    const slug = slugifyFlyerTitle(flyer.title);
+    return `${window.location.origin}/f/${slug}-${shortId}`;
+}
+
+function isShareSheetOpen() {
+    const sheet = document.getElementById('shareSheet');
+    return !!sheet && sheet.style.display !== 'none' && sheet.style.display !== '';
+}
+
 async function shareFlyer(flyerId, event) {
     if (event) event.stopPropagation();
 
     const flyer = flyersCollection.find(f => String(f.id) === String(flyerId));
     if (!flyer) return alert('Flyer ntibonetse!');
 
-    const shortId = String(flyer.id).slice(0, 8);
-    const slug = slugifyFlyerTitle(flyer.title);
-    const shareUrl = `${window.location.origin}/f/${slug}-${shortId}`;
+    // Without the sheet markup (an older page) fall back to sharing the link alone
+    if (!document.getElementById('shareSheet')) return shareFlyerLinkOnly(flyer);
+
+    if (shareSheet.objUrl) URL.revokeObjectURL(shareSheet.objUrl);
+    shareSheet.flyer = flyer;
+    shareSheet.url = shareLinkFor(flyer);
+    shareSheet.img = null;
+    shareSheet.blob = null;
+    shareSheet.objUrl = '';
+    shareSheet.file = null;
+    shareSheet.tainted = false;
+
+    const link = document.getElementById('shareLinkInput');
+    if (link) link.value = shareSheet.url;
+    const note = document.getElementById('sharePictureNote');
+    if (note) { note.hidden = true; note.textContent = ''; }
+
+    document.getElementById('shareSheet').style.display = 'flex';
+    renderSharePicture();
+}
+
+async function shareFlyerLinkOnly(flyer) {
+    const shareUrl = shareLinkFor(flyer);
 
     // 1. Native share on mobile
     if (navigator.share) {
@@ -1147,6 +1188,342 @@ async function shareFlyer(flyerId, event) {
     } catch {
         prompt('Kopiye iyi link:', shareUrl);
     }
+}
+
+function hideShareSheet(event) {
+    if (event) event.stopPropagation();
+    const sheet = document.getElementById('shareSheet');
+    if (sheet) sheet.style.display = 'none';
+}
+
+async function setShareMode(mode) {
+    if (shareSheet.mode === mode) return;
+    shareSheet.mode = mode;
+    const card = document.getElementById('shareModeCard');
+    const story = document.getElementById('shareModeStory');
+    if (card) card.classList.toggle('is-on', mode === 'card');
+    if (story) story.classList.toggle('is-on', mode === 'story');
+    await renderSharePicture();
+}
+
+function setShareNote(text) {
+    const note = document.getElementById('sharePictureNote');
+    if (!note) return;
+    note.textContent = text || '';
+    note.hidden = !text;
+}
+
+/** Waits for a picture without ever hanging: a dead host simply returns null. */
+function decodeShareImage(src, crossOrigin) {
+    return new Promise((resolve) => {
+        const img = new Image();
+        if (crossOrigin) img.crossOrigin = crossOrigin;
+        let settled = false;
+        const finish = (value) => { if (!settled) { settled = true; resolve(value); } };
+        img.onload = () => finish(img);
+        img.onerror = () => finish(null);
+        img.src = src;
+        setTimeout(() => finish(null), 12000);
+    });
+}
+
+/**
+ * Loads the story picture so a canvas drawn with it stays exportable: a blob fetch first
+ * (an object URL is same-origin, so the canvas is never tainted), then a CORS <img>, then
+ * a plain <img> — which still paints, but the caller is told exporting will be refused.
+ */
+async function loadShareImage(src) {
+    if (!src) return { img: null, blob: null, objUrl: '', tainted: false };
+    try {
+        const res = await fetch(src, { mode: 'cors', credentials: 'omit' });
+        if (res.ok) {
+            const blob = await res.blob();
+            if (blob && blob.type && blob.type.startsWith('image/')) {
+                const objUrl = URL.createObjectURL(blob);
+                const img = await decodeShareImage(objUrl, null);
+                if (img) return { img, blob, objUrl, tainted: false };
+                URL.revokeObjectURL(objUrl);
+            }
+        }
+    } catch (err) {
+        console.warn('📷 Share picture could not be fetched:', err.message);
+    }
+    const cors = await decodeShareImage(src, 'anonymous');
+    if (cors) return { img: cors, blob: null, objUrl: '', tainted: false };
+    const plain = await decodeShareImage(src, null);
+    return { img: plain, blob: null, objUrl: '', tainted: !!plain };
+}
+
+function shareRgb(css) {
+    const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(css || '');
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [20, 40, 110];
+}
+
+function shareFileName(flyer, suffix, type) {
+    const base = slugifyFlyerTitle((flyer && flyer.title) || 'turabimenye') || 'turabimenye';
+    const ext = /png/i.test(type || '') ? 'png' : 'jpg';
+    return `${base}${suffix}.${ext}`;
+}
+
+function canvasToShareFile(canvas, name) {
+    return new Promise((resolve) => {
+        try {
+            canvas.toBlob((blob) => {
+                if (!blob) return resolve(null);
+                resolve(new File([blob], name, { type: blob.type || 'image/jpeg' }));
+            }, 'image/jpeg', 0.92);
+        } catch (err) {
+            // SecurityError: a cross-origin picture without CORS tainted the canvas
+            console.warn('📷 Share card could not be exported:', err.message);
+            resolve(null);
+        }
+    });
+}
+
+/** Draws the flyer card as a shareable poster: picture, coloured title zone, frame, screws. */
+function paintShareCard(canvas, flyer, img) {
+    const W = SHARE_CARD.w, H = SHARE_CARD.h, IH = SHARE_CARD.img, R = SHARE_CARD.r;
+    const ctx = canvas.getContext('2d');
+    canvas.width = W;
+    canvas.height = H;
+    ctx.clearRect(0, 0, W, H);
+
+    const zone = wallCardZone(flyer);
+    wallRoundRect(ctx, 0.5, 0.5, W - 1, H - 1, R);
+    ctx.save();
+    ctx.clip();
+
+    ctx.fillStyle = zone.bottom;
+    ctx.fillRect(0, 0, W, H);
+
+    if (img && img.width && img.height) {
+        // Cover-crop into the 16:9 window, the same framing the cards wear
+        const scale = Math.max(W / img.width, IH / img.height);
+        const dw = img.width * scale, dh = img.height * scale;
+        ctx.drawImage(img, (W - dw) / 2, (IH - dh) / 2, dw, dh);
+    } else {
+        const ph = ctx.createLinearGradient(0, 0, W, IH);
+        ph.addColorStop(0, zone.top);
+        ph.addColorStop(1, zone.bottom);
+        ctx.fillStyle = ph;
+        ctx.fillRect(0, 0, W, IH);
+        ctx.fillStyle = 'rgba(6,10,34,0.42)';
+        ctx.fillRect(0, 0, W, IH);
+    }
+
+    const band = ctx.createLinearGradient(0, IH, W, H);
+    band.addColorStop(0, zone.top);
+    band.addColorStop(1, zone.bottom);
+    ctx.fillStyle = band;
+    ctx.fillRect(0, IH, W, H - IH);
+    ctx.fillStyle = 'rgba(6,10,34,0.34)';
+    ctx.fillRect(0, IH, W, 2);
+
+    // Title, then the date/continent line, in the tone wallCardZone measured for AA
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = zone.shadow;
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 1;
+    ctx.fillStyle = zone.ink;
+    ctx.font = '800 46px "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif';
+    const lines = wallTitleLines(ctx, flyer.title, W - 110, 2);
+    lines.forEach((t, i) => ctx.fillText(t, 55, IH + 66 + i * 56));
+
+    const continent = CONTINENT_NAMES[flyer.continent] || flyer.continent || '';
+    const meta = [flyer.date, continent].filter(Boolean).join('  •  ');
+    ctx.font = '600 27px "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(meta, 55, IH + 66 + lines.length * 56 + 16);
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+
+    // Brand seal plus the link, so the picture alone still leads back to the story
+    const sealY = H - 76, link = shareSheet.url.replace(/^https?:\/\//, '');
+    ctx.font = '800 26px "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif';
+    const brand = 'TURABIMENYE!';
+    const bw = ctx.measureText(brand).width + 40;
+    ctx.fillStyle = 'rgba(9,22,66,0.58)';
+    wallRoundRect(ctx, 55, sealY - 26, bw, 52, 26);
+    ctx.fill();
+    ctx.fillStyle = '#FEEB00';
+    ctx.fillText(brand, 75, sealY + 1);
+
+    ctx.textAlign = 'right';
+    ctx.font = '600 25px "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif';
+    ctx.fillStyle = zone.ink === '#ffffff' ? 'rgba(255,255,255,0.82)' : 'rgba(13,16,32,0.72)';
+    const maxLink = W - 110 - bw;
+    let shown = link;
+    while (ctx.measureText(shown).width > maxLink && shown.length > 12) shown = shown.slice(0, -2);
+    if (shown !== link) shown = shown.slice(0, -1) + '…';
+    ctx.fillText(shown, W - 55, sealY + 1);
+    ctx.textAlign = 'left';
+
+    // The glass frame rings and its sheen, kept on the picture so the band keeps its contrast
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+    wallRoundRect(ctx, 1, 1, W - 2, H - 2, R);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.11)';
+    wallRoundRect(ctx, 6, 6, W - 12, H - 12, R - 4);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+    wallRoundRect(ctx, 9, 9, W - 18, H - 18, R - 6);
+    ctx.stroke();
+    const sheen = ctx.createLinearGradient(0, 0, W * 0.6, IH);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.30)');
+    sheen.addColorStop(0.34, 'rgba(255,255,255,0.06)');
+    sheen.addColorStop(0.60, 'rgba(255,255,255,0)');
+    sheen.addColorStop(1, 'rgba(0,0,0,0.14)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, W, IH);
+    ctx.restore();
+
+    const r = 15, inset = 18;
+    wallDrawScrew(ctx, inset + r, inset + r, r);
+    wallDrawScrew(ctx, W - inset - r, inset + r, r);
+    wallDrawScrew(ctx, inset + r, H - inset - r, r);
+    wallDrawScrew(ctx, W - inset - r, H - inset - r, r);
+}
+
+async function renderSharePicture() {
+    const flyer = shareSheet.flyer;
+    if (!flyer) return;
+    const canvas = document.getElementById('shareCardCanvas');
+    const picture = document.getElementById('shareStoryImg');
+    const token = ++shareSheet.token;
+    shareSheet.file = null;
+
+    if (!shareSheet.img) {
+        setShareNote('Ifoto irimo izerwa…');
+        const loaded = await loadShareImage(normalizeFlyerImage(flyer.image, flyer));
+        if (token !== shareSheet.token) return;
+        shareSheet.img = loaded.img;
+        shareSheet.blob = loaded.blob;
+        shareSheet.objUrl = loaded.objUrl;
+        shareSheet.tainted = loaded.tainted;
+    }
+
+    if (shareSheet.mode === 'story') {
+        if (canvas) canvas.hidden = true;
+        if (picture) {
+            picture.hidden = !shareSheet.img;
+            if (shareSheet.img) picture.src = shareSheet.img.src;
+        }
+        setShareNote(shareSheet.img ? '' : 'Iyi nkuru nta foto y\'umwimerere ifite — koresha "Ikarita."');
+        if (shareSheet.blob) {
+            shareSheet.file = new File([shareSheet.blob], shareFileName(flyer, '', shareSheet.blob.type),
+                { type: shareSheet.blob.type || 'image/jpeg' });
+        }
+        return;
+    }
+
+    if (picture) picture.hidden = true;
+    if (canvas) {
+        canvas.hidden = false;
+        paintShareCard(canvas, flyer, shareSheet.img);
+        if (shareSheet.tainted) {
+            setShareNote('Iyi foto yava ku rundi rubuga, ntishobora kubikwa hano — sangiza link gusa.');
+        } else {
+            setShareNote(shareSheet.img ? '' : 'Iyi nkuru nta foto — ikarita yanditse gusa.');
+            const file = await canvasToShareFile(canvas, shareFileName(flyer, '-turabimenye', 'image/jpeg'));
+            if (token === shareSheet.token) shareSheet.file = file;
+        }
+    }
+}
+
+/**
+ * Reads the cached File straight away: awaiting a fetch inside the click would burn the
+ * user activation Web Share needs, and the share would then be refused.
+ */
+async function shareSheetSend(btn) {
+    const flyer = shareSheet.flyer;
+    if (!flyer) return;
+    const label = btn ? btn.querySelector('.ss-label') : null;
+    const back = label ? label.textContent : '';
+    const payload = {
+        title: flyer.title || 'TURABIMENYE!',
+        text: `${flyer.previewDescription || 'Reba iyi nkuru kuri TURABIMENYE!'}\n\n${shareSheet.url}`,
+        url: shareSheet.url
+    };
+    const file = shareSheet.file;
+
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+            await navigator.share({ ...payload, files: [file] });
+            showToast('✅ Byasangiwe n\'ifoto!', 'success');
+            return;
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            console.warn('🔗 Share with file failed:', err.message);
+        }
+    } else if (navigator.share) {
+        try {
+            await navigator.share(payload);
+            return;
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+        }
+    }
+
+    // Desktop without Web Share: the link goes to the clipboard, the picture is one click away
+    if (label) { label.textContent = 'Birategura…'; }
+    const copied = await copyTextToClipboard(shareSheet.url);
+    if (label) label.textContent = back;
+    showToast(copied
+        ? (file ? '📄 Link yakopiwe. Kanda "Bika ifoto" kugira ngo uyiohereze kumwe.' : '📄 Link yakopiwe!')
+        : '⚠️ Kopiye iyi link mu buryo bw\'intoki.', 'info', 6000);
+}
+
+async function copyTextToClipboard(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch (err) {
+        const input = document.getElementById('shareLinkInput');
+        if (input) { input.focus(); input.select(); }
+        try {
+            return !!(document.execCommand && document.execCommand('copy'));
+        } catch {
+            return false;
+        }
+    }
+}
+
+async function copyShareSheetLink(btn) {
+    const input = document.getElementById('shareLinkInput');
+    const text = input ? input.value : shareSheet.url;
+    const ok = await copyTextToClipboard(text);
+    const label = btn ? btn.querySelector('.ss-label') : null;
+    if (!ok) return prompt('Kopiye iyi link:', text);
+    if (label) {
+        const back = label.textContent;
+        label.textContent = 'Byakopiwe!';
+        setTimeout(() => { label.textContent = back; }, 1800);
+    }
+    showToast('✅ Link yakopiwe.', 'success');
+}
+
+async function downloadShareSheetImage() {
+    const flyer = shareSheet.flyer;
+    if (!flyer) return;
+    // Card mode builds the file while the sheet paints; story mode may still need one fetch
+    let file = shareSheet.file;
+    if (!file && shareSheet.mode === 'story' && shareSheet.blob) {
+        file = new File([shareSheet.blob], shareFileName(flyer, '', shareSheet.blob.type),
+            { type: shareSheet.blob.type || 'image/jpeg' });
+    }
+    if (!file) {
+        return showToast('⚠️ Nta foto iboneka hano — sangiza link gusa.', 'error');
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showToast('💾 Ifoto yabitswe.', 'success');
 }
 
 async function handleKnew(id, e) {
@@ -2381,6 +2758,11 @@ function initFlyerCloud() {
     if (grid) grid.addEventListener('wheel', onCloudWheel, { passive: false });
 
     document.addEventListener('keydown', (e) => {
+        // While the share sheet is open it owns the keys, so Esc only closes the sheet
+        if (isShareSheetOpen()) {
+            if (e.key === 'Escape') hideShareSheet();
+            return;
+        }
         const typing = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable);
         if (focusedFlyerId) {
             if (e.key === 'Escape') closeFlyerFocus();
@@ -4097,6 +4479,11 @@ window.quoteRollPrev = quoteRollPrev;
 window.onQuoteCategoryChange = onQuoteCategoryChange;
 window.renderQuoteRoll = renderQuoteRoll;
 window.shareFlyer = shareFlyer;
+window.hideShareSheet = hideShareSheet;
+window.setShareMode = setShareMode;
+window.copyShareSheetLink = copyShareSheetLink;
+window.shareSheetSend = shareSheetSend;
+window.downloadShareSheetImage = downloadShareSheetImage;
 
 // ==================== INIT ====================
 document.addEventListener('DOMContentLoaded', async () => {

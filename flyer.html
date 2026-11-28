@@ -113,15 +113,14 @@
             border-top: 1px solid rgba(0, 0, 0, 0.08);
         }
         
+        /* Shape and spacing only. The colours come from the shared "FLYER-COLOURED
+           ACTION ROW" recipe in styles.css, so this page matches the collection
+           cards and follows the flyer's own poster hue. */
         .shared-wrap .interaction-btn {
             display: inline-flex;
             flex-direction: row;          /* override column from main site */
             align-items: center;
             gap: 8px;
-            background: #f4f0fa;
-            color: #4b3b78;
-            border: 1px solid rgba(91, 61, 138, 0.15);
-            border-radius: 999px;
             padding: 10px 18px;
             font-size: 0.95rem;
             font-weight: 700;
@@ -129,13 +128,10 @@
             transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
             min-width: 0;
             line-height: 1;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
         }
         
         .shared-wrap .interaction-btn:hover:not(:disabled) {
-            background: #ece4f9;
             transform: translateY(-1px);
-            box-shadow: 0 3px 8px rgba(91, 61, 138, 0.15);
         }
         
         .shared-wrap .interaction-btn:active:not(:disabled) {
@@ -144,36 +140,7 @@
         
         .shared-wrap .interaction-btn:disabled {
             cursor: default;
-            opacity: 0.85;
-        }
-        
-        /* Liked state — red */
-        .shared-wrap .interaction-btn.liked,
-        .shared-wrap .interaction-btn#btn-like[disabled] {
-            background: #e74c3c;
-            color: white;
-            border-color: #e74c3c;
-        }
-        
-        /* Knew state — green */
-        .shared-wrap .interaction-btn#btn-knew[disabled] {
-            background: #2ecc71;
-            color: white;
-            border-color: #2ecc71;
-        }
-        
-        /* Didn't know state — orange */
-        .shared-wrap .interaction-btn#btn-didntknow[disabled] {
-            background: #e67e22;
-            color: white;
-            border-color: #e67e22;
-        }
-        
-        /* Comment button is read-only on shared page */
-        .shared-wrap .interaction-btn#btn-comments[disabled] {
-            background: #f4f0fa;
-            color: #4b3b78;
-            opacity: 1;
+            opacity: 0.9;
         }
         
         .shared-wrap .interaction-btn span {
@@ -191,23 +158,6 @@
                 font-size: 0.9rem;
             }
         }
-
-        /* Match the active class names used in the collection cards */
-            .shared-wrap .interaction-btn.liked {
-                background: #e74c3c !important;
-                color: white !important;
-                border-color: #e74c3c !important;
-            }
-            .shared-wrap .interaction-btn.knew-active {
-                background: #2ecc71 !important;
-                color: white !important;
-                border-color: #2ecc71 !important;
-            }
-            .shared-wrap .interaction-btn.didntknow-active {
-                background: #e67e22 !important;
-                color: white !important;
-                border-color: #e67e22 !important;
-            }
 
         /* ==================== SHARED PAGE — COMMENTS ==================== */
             .shared-wrap .comment-input {
@@ -342,6 +292,10 @@
         };
 
         let currentFlyer = null;
+        // The story picture is fetched while the page loads, so the Sangiza click can hand it
+        // straight to navigator.share: awaiting a download inside the click would lose the
+        // user activation Web Share requires and the share would be refused.
+        let sharedShareFile = null;
         const sessionInteractions = {
             liked: new Set(JSON.parse(localStorage.getItem('wrzkk_shared_liked') || '[]')),
             knew: new Set(JSON.parse(localStorage.getItem('wrzkk_shared_knew') || '[]')),
@@ -352,6 +306,47 @@
             const d = document.createElement('div');
             d.textContent = t == null ? '' : t;
             return d.innerHTML;
+        }
+
+        function setMeta(attr, name, value) {
+            if (!value) return;
+            const sel = `meta[${attr}="${name}"]`;
+            let tag = document.head.querySelector(sel);
+            if (!tag) {
+                tag = document.createElement('meta');
+                tag.setAttribute(attr, name);
+                document.head.appendChild(tag);
+            }
+            tag.setAttribute('content', String(value));
+        }
+
+        function sharedSlug(text) {
+            return String(text || 'turabimenye')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '')
+                .slice(0, 50) || 'turabimenye';
+        }
+
+        async function prepareSharedPicture() {
+            sharedShareFile = null;
+            const img = document.querySelector('#sharedFlyerContainer .flyer-image-photo');
+            const src = img ? (img.currentSrc || img.src) : '';
+            if (!src) return;
+            try {
+                const res = await fetch(src, { mode: 'cors', credentials: 'omit' });
+                if (!res.ok) return;
+                const blob = await res.blob();
+                if (!blob || !blob.type || !blob.type.startsWith('image/')) return;
+                const ext = /png/i.test(blob.type) ? 'png' : 'jpg';
+                sharedShareFile = new File([blob], `${sharedSlug(currentFlyer && currentFlyer.title)}.${ext}`, {
+                    type: blob.type
+                });
+            } catch (err) {
+                // A host without CORS simply keeps the share link-only
+                console.warn('Share picture could not be prepared:', err.message);
+            }
         }
 
         function persistSession() {
@@ -453,6 +448,21 @@
 
             document.getElementById('sharedSubtitle').textContent = 'Wari uyizi?.';
             document.getElementById('sharedActions').style.display = 'flex';
+
+            // Let the link itself preview with the story picture when it is pasted anywhere.
+            // A base64 picture is not a URL a crawler can fetch, so only hosted ones are set.
+            const ogImage = /^https?:\/\//i.test(imageUrl) ? imageUrl : '';
+            setMeta('property', 'og:title', flyer.title || 'Reba iyi nkuru kuri TURABIMENYE!');
+            setMeta('property', 'og:description', String(flyer.preview_description || flyer.full_description || '').slice(0, 160));
+            setMeta('name', 'twitter:title', flyer.title || 'TURABIMENYE!');
+            if (ogImage) {
+                setMeta('property', 'og:image', ogImage);
+                setMeta('property', 'og:image:width', '1200');
+                setMeta('property', 'og:image:height', '630');
+                setMeta('name', 'twitter:card', 'summary_large_image');
+                setMeta('name', 'twitter:image', ogImage);
+            }
+            prepareSharedPicture();
 
             // Wire the comment toggle and submit
             const commentsBtn = document.getElementById('btn-comments');
@@ -628,16 +638,20 @@ async function submitSharedComment(event) {
                 currentFlyer.likes = newVal;
                 document.getElementById('count-likes').textContent = newVal;
                 sessionInteractions.liked.add(id);
+                // the lit "answered" look keys off the class, like the collection cards
+                document.getElementById('btn-like').classList.add('liked');
                 document.getElementById('btn-like').disabled = true;
             } else if (field === 'knew') {
                 currentFlyer.knew = newVal;
                 document.getElementById('count-knew').textContent = newVal;
                 sessionInteractions.knew.add(id);
+                document.getElementById('btn-knew').classList.add('knew-active');
                 document.getElementById('btn-knew').disabled = true;
             } else {
                 currentFlyer.didnt_know = newVal;
                 document.getElementById('count-didntknow').textContent = newVal;
                 sessionInteractions.didntKnow.add(id);
+                document.getElementById('btn-didntknow').classList.add('didntknow-active');
                 document.getElementById('btn-didntknow').disabled = true;
             }
             persistSession();
@@ -708,16 +722,62 @@ async function submitSharedComment(event) {
 
         async function copySharedLink(event) {
             if (event) event.stopPropagation();
-            try {
-                await navigator.clipboard.writeText(window.location.href);
-                const btn = event?.currentTarget;
-                if (btn) {
-                    const original = btn.innerHTML;
-                    btn.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-check></use></svg> Byakopiwe!';
-                    setTimeout(() => { btn.innerHTML = original; }, 1800);
+            const url = window.location.href;
+            const title = (currentFlyer && currentFlyer.title) || 'Reba iyi nkuru kuri TURABIMENYE!';
+            const blurb = String((currentFlyer && (currentFlyer.preview_description || currentFlyer.full_description)) || 'Reba iyi nkuru kuri TURABIMENYE!').slice(0, 200);
+            const btn = event ? event.currentTarget : null;
+            const original = btn ? btn.innerHTML : '';
+            const markCopied = () => {
+                if (!btn) return;
+                btn.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-check></use></svg> Byakopiwe!';
+                setTimeout(() => { btn.innerHTML = original; }, 1800);
+            };
+
+            // 1. Share the picture together with the link, where the app accepts files
+            if (sharedShareFile && navigator.canShare && navigator.canShare({ files: [sharedShareFile] })) {
+                try {
+                    await navigator.share({
+                        title,
+                        text: `${blurb}\n\n${url}`,
+                        url,
+                        files: [sharedShareFile]
+                    });
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    console.warn('Share with picture failed:', err.message);
                 }
+            }
+
+            // 2. Native share without the file, then the clipboard
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title, text: blurb, url });
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+            }
+            // 3. Clipboard last, with a selection fallback for browsers that refuse the async API
+            if (await copySharedUrl(url)) markCopied();
+            else alert("Ntibyakunze kopi. Kopiye iyi link mu buryo bw'intoki (Ctrl+C).");
+        }
+
+        async function copySharedUrl(url) {
+            try {
+                await navigator.clipboard.writeText(url);
+                return true;
             } catch (err) {
-                alert('Ntibyakunze kopi. Koresha uburyo bwa mudasobwa (Ctrl+C).');
+                const box = document.createElement('textarea');
+                box.value = url;
+                box.setAttribute('readonly', '');
+                box.style.cssText = 'position:fixed;top:-1000px;left:-1000px;opacity:0;';
+                document.body.appendChild(box);
+                box.select();
+                let ok = false;
+                try { ok = !!(document.execCommand && document.execCommand('copy')); } catch (e) { ok = false; }
+                box.remove();
+                return ok;
             }
         }
 
