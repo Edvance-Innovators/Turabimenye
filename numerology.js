@@ -452,7 +452,7 @@ function renderAfroPanel(afroResult, sebidegede2Result) {
                     <div class="num-chips">${renderBreakdown(sebidegede2Result.mapped)}</div>
 
                     <div class="sebidegede-diff">
-                        <h4>➖ Itandukaniro kuri 200</h4>
+                        <h4><svg class=af-ico aria-hidden=true><use href=#af-minus></use></svg> Itandukaniro kuri 200</h4>
                         <p class="diff-value">200 − ${sebidegede2Result.total} = ${sebidegede2Result.difference}</p>
                         <p style="font-size:0.85rem; color:#6a4c93; margin-bottom:8px;">
                             Amazina afite igiteranyo cya Sebidegede 2 kingana na <strong>${sebidegede2Result.difference}</strong>:
@@ -527,7 +527,7 @@ function renderCorrespondingGroups(groups, calc, matchedName, category) {
                 ${entries.length ? `
                     <button type="button" class="save-match-btn"
                             onclick="saveMatchBlock('${source}', '${category}', '${sys.key}', '${sys.label}', ${sys.total}, '${escapedNames}')">
-                        💾 Bika mu konti
+                        <svg class=af-ico aria-hidden=true><use href=#af-save></use></svg> Bika mu konti
                     </button>
                 ` : ''}
             </div>
@@ -677,11 +677,11 @@ function renderAstroChart(numbers, birthData) {
 
         if (birthSummary) {
             birthSummary.innerHTML = `
-                <span class="birth-chip">☀️ <strong>${sunSign.glyph} ${sunSign.name}</strong> (${sunSign.element})</span>
-                <span class="birth-chip">🔢 Umubare w'ubuzima: <strong>${lifePath}</strong></span>
-                <span class="birth-chip">📅 Umwaka bwite: <strong>${personalYear}</strong></span>
-                ${birthData.time ? `<span class="birth-chip">🕐 Isaha: <strong>${birthData.time}</strong></span>` : ''}
-                ${birthData.place ? `<span class="birth-chip">📍 <strong>${birthData.place}</strong></span>` : ''}
+                <span class="birth-chip"><svg class=af-ico aria-hidden=true><use href=#af-sun></use></svg> <strong>${sunSign.glyph} ${sunSign.name}</strong> (${sunSign.element})</span>
+                <span class="birth-chip"><svg class=af-ico aria-hidden=true><use href=#af-medallion></use></svg> Umubare w'ubuzima: <strong>${lifePath}</strong></span>
+                <span class="birth-chip"><svg class=af-ico aria-hidden=true><use href=#af-calendar></use></svg> Umwaka bwite: <strong>${personalYear}</strong></span>
+                ${birthData.time ? `<span class="birth-chip"><svg class=af-ico aria-hidden=true><use href=#af-clock></use></svg> Isaha: <strong>${birthData.time}</strong></span>` : ''}
+                ${birthData.place ? `<span class="birth-chip"><svg class=af-ico aria-hidden=true><use href=#af-pin></use></svg> <strong>${birthData.place}</strong></span>` : ''}
             `;
         }
 
@@ -871,7 +871,7 @@ function renderLiveAdvice(planets, sunSign, lifePath, personalYear, birthData) {
         weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
         hour: '2-digit', minute: '2-digit'
     });
-    if (liveTime) liveTime.textContent = `📅 ${nowStr} — Ibihe bishya kuva ubu`;
+    if (liveTime) liveTime.innerHTML = `${AF.icon('calendar')} ${nowStr} — Ibihe bishya kuva ubu`;
 
     const advice = [];
     const sunAdvice = {
@@ -889,7 +889,7 @@ function renderLiveAdvice(planets, sunSign, lifePath, personalYear, birthData) {
         Pisces: 'Ibyiyumvo n’ubuhanzi biramurika. Rest, meditate.'
     };
     if (sunSign && sunAdvice[sunSign.name]) {
-        advice.push({ icon: '☀️', label: `Izuba muri ${sunSign.name}`, text: sunAdvice[sunSign.name] });
+        advice.push({ icon: 'sun', label: `Izuba muri ${sunSign.name}`, text: sunAdvice[sunSign.name] });
     }
 
     const lifePathAdvice = {
@@ -907,7 +907,7 @@ function renderLiveAdvice(planets, sunSign, lifePath, personalYear, birthData) {
         33: 'Fasha abandi mu buryo bwimbitse. Ufite impano yo kuvura.'
     };
     if (lifePathAdvice[lifePath]) {
-        advice.push({ icon: '🔢', label: `Umubare w'ubuzima ${lifePath}`, text: lifePathAdvice[lifePath] });
+        advice.push({ icon: 'medallion', label: `Umubare w'ubuzima ${lifePath}`, text: lifePathAdvice[lifePath] });
     }
 
     const personalYearAdvice = {
@@ -925,27 +925,27 @@ function renderLiveAdvice(planets, sunSign, lifePath, personalYear, birthData) {
         33: 'Umwaka w’impano. Fasha abandi.'
     };
     if (personalYearAdvice[personalYear]) {
-        advice.push({ icon: '📅', label: `Umwaka bwite ${personalYear}`, text: personalYearAdvice[personalYear] });
+        advice.push({ icon: 'calendar', label: `Umwaka bwite ${personalYear}`, text: personalYearAdvice[personalYear] });
     }
 
     const moonPlanet = planets.find(p => p.name === 'Moon');
-    if (moonPlanet) advice.push({ icon: '☽', label: `Ukwezi muri ${moonPlanet.sign.name}`, text: `Ibyiyumvo byawe bigenda muri ${moonPlanet.sign.name}. ${moonPlanet.sign.element} element iriho.` });
+    if (moonPlanet) advice.push({ icon: 'moon', label: `Ukwezi muri ${moonPlanet.sign.name}`, text: `Ibyiyumvo byawe bigenda muri ${moonPlanet.sign.name}. ${moonPlanet.sign.element} element iriho.` });
     const mercury = planets.find(p => p.name === 'Mercury');
-    if (mercury) advice.push({ icon: '☿', label: `Mercury muri ${mercury.sign.name}`, text: `Itumanaho n’ubwenge bigenda muri ${mercury.sign.name}.` });
+    if (mercury) advice.push({ icon: 'drum', label: `Mercury muri ${mercury.sign.name}`, text: `Itumanaho n’ubwenge bigenda muri ${mercury.sign.name}.` });
     const venus = planets.find(p => p.name === 'Venus');
-    if (venus) advice.push({ icon: '♀', label: `Venus muri ${venus.sign.name}`, text: `Urukundo n’ubwiza bigenda muri ${venus.sign.name}.` });
+    if (venus) advice.push({ icon: 'heart', label: `Venus muri ${venus.sign.name}`, text: `Urukundo n’ubwiza bigenda muri ${venus.sign.name}.` });
     const mars = planets.find(p => p.name === 'Mars');
-    if (mars) advice.push({ icon: '♂', label: `Mars muri ${mars.sign.name}`, text: `Ingufu n’ubushake bigenda muri ${mars.sign.name}.` });
+    if (mars) advice.push({ icon: 'shield', label: `Mars muri ${mars.sign.name}`, text: `Ingufu n’ubushake bigenda muri ${mars.sign.name}.` });
 
     const hour = now.getHours();
-    if (hour < 6) advice.push({ icon: '🌙', label: 'Igihe cyo kuruhuka', text: 'Nijoro ni igihe cyo kuruhuka no kurota.' });
-    else if (hour < 12) advice.push({ icon: '🌅', label: 'Igitondo', text: 'Igitondo ni igihe cyiza cyo gutangira.' });
-    else if (hour < 18) advice.push({ icon: '☀️', label: 'Nyuma ya saa sita', text: 'Nyuma ya saa sita ni igihe cyo gukora.' });
-    else advice.push({ icon: '🌆', label: 'Nimugororo', text: 'Nimugoroba ni igihe cyo kuruhuka.' });
+    if (hour < 6) advice.push({ icon: 'moon', label: 'Igihe cyo kuruhuka', text: 'Nijoro ni igihe cyo kuruhuka no kurota.' });
+    else if (hour < 12) advice.push({ icon: 'sun', label: 'Igitondo', text: 'Igitondo ni igihe cyiza cyo gutangira.' });
+    else if (hour < 18) advice.push({ icon: 'sun', label: 'Nyuma ya saa sita', text: 'Nyuma ya saa sita ni igihe cyo gukora.' });
+    else advice.push({ icon: 'moon', label: 'Nimugororo', text: 'Nimugoroba ni igihe cyo kuruhuka.' });
 
     adviceList.innerHTML = advice.map(a => `
         <div class="advice-item">
-            <span class="advice-icon">${a.icon}</span>
+            <span class="advice-icon">${AF.icon(a.icon)}</span>
             <span class="advice-label">${a.label}</span>
             ${a.text}
         </div>

@@ -223,13 +223,14 @@ const CONTINENT_NAMES = {
     'cosmic': 'Ikirere', 'worldwide': 'Isi Yose'
 };
 
+// plain words only here: the vector icon is added by getCategoryIcon()
 const CATEGORY_NAMES = {
-    'continental': '🌍 Umugabane',
-    'cosmic': '🚀 Ikirere',
-    'worldwide': '🌐 Isi Yose'
+    'continental': 'Umugabane',
+    'cosmic': 'Ikirere',
+    'worldwide': 'Isi Yose'
 };
 
-const CLICK_TO_READ = '👇 Kanda usome byinshi';
+const CLICK_TO_READ = '<svg class=af-ico aria-hidden=true><use href=#af-chev-down></use></svg> Kanda usome byinshi';
 const CLOUD_SAVING = 'Irabika ...';
 const CLOUD_SAVED = '✅ Byabitswe kuri seriveri';
 const CLOUD_SAVE_FAILED = '⚠️ Byabitswe hafi gusa. Seriveri ntiyabibonye — ongera ugerageze.';
@@ -295,6 +296,32 @@ function setBtnBusy(btn, busy, label, busyText) {
     }
 }
 
+// every message in the app leads with a casual mark; the toast shows the vector icon instead
+const TOAST_GLYPHS = [
+    { raw: '✅', icon: 'check' }, { raw: '❌', icon: 'close' }, { raw: '⚠️', icon: 'warn' },
+    { raw: '⚠', icon: 'warn' }, { raw: 'ℹ️', icon: 'info' }, { raw: 'ℹ', icon: 'info' },
+    { raw: '🔄', icon: 'refresh' }, { raw: '💾', icon: 'save' }, { raw: '📄', icon: 'file' },
+    { raw: '📌', icon: 'pin' }, { raw: '🔔', icon: 'bell' }, { raw: '🧹', icon: 'trash' },
+    { raw: '🔐', icon: 'lock' }, { raw: '📧', icon: 'mail' }, { raw: '👤', icon: 'user' },
+    { raw: '🗑️', icon: 'trash' }, { raw: '💬', icon: 'drum' }, { raw: '📅', icon: 'calendar' },
+    { raw: '🌍', icon: 'africa' }, { raw: '📷', icon: 'image' }, { raw: '🎨', icon: 'palette' },
+    { raw: '❤️', icon: 'heart' }, { raw: '🕶️', icon: 'mask' }, { raw: '🔢', icon: 'medallion' },
+    { raw: '📖', icon: 'book' }, { raw: '📍', icon: 'pin' }, { raw: '🕘', icon: 'clock' },
+    { raw: '🚀', icon: 'rocket' }, { raw: '✨', icon: 'sparkle' }, { raw: '🌟', icon: 'star' },
+    { raw: '👑', icon: 'crown' }, { raw: '❓', icon: 'help' }, { raw: '☁️', icon: 'cloud' }
+];
+
+// text only, so a message coming from an error object can never inject markup
+function fillToast(toast, message) {
+    const text = String(message);
+    const hit = window.AF ? TOAST_GLYPHS.find(g => text.startsWith(g.raw)) : null;
+    if (!hit) { toast.appendChild(document.createTextNode(text)); return; }
+    const holder = document.createElement('span');
+    holder.innerHTML = AF.icon(hit.icon);
+    toast.appendChild(holder.firstChild);
+    toast.appendChild(document.createTextNode(text.slice(hit.raw.length).trim()));
+}
+
 function showToast(message, type = 'success', ms = 4000) {
     let wrap = document.getElementById('wrzkkToasts');
     if (!wrap) {
@@ -304,9 +331,9 @@ function showToast(message, type = 'success', ms = 4000) {
         document.body.appendChild(wrap);
     }
     const toast = document.createElement('div');
-    const bg = type === 'success' ? '#2ecc71' : (type === 'error' ? '#e74c3c' : '#f39c12');
-    toast.style.cssText = `background:${bg};color:white;padding:10px 18px;border-radius:25px;box-shadow:0 4px 14px rgba(0,0,0,0.25);font-size:0.9rem;max-width:320px;opacity:0;transition:opacity .25s;`;
-    toast.textContent = message;
+    toast.className = 'toast toast-' + type;
+    toast.style.cssText = `padding:11px 18px;border-radius:999px;font-size:0.9rem;max-width:340px;opacity:0;transition:opacity .25s;display:flex;align-items:center;gap:9px;font-weight:600;`;
+    fillToast(toast, message);
     wrap.appendChild(toast);
     requestAnimationFrame(() => { toast.style.opacity = '1'; });
     setTimeout(() => {
@@ -541,7 +568,7 @@ function renderFlyerImageControls(i) {
             </div>
             <div class="flyer-image-picker-actions">
                 <label class="flyer-image-file-btn">
-                    📷 ${FLYER_PHOTO_PICK}
+                    <svg class=af-ico aria-hidden=true><use href=#af-image></use></svg> ${FLYER_PHOTO_PICK}
                     <input type="file" accept="image/*" onchange="uploadFlyerPictureForStory(event, ${i})">
                 </label>
                 <div class="flyer-image-url-row">
@@ -637,7 +664,7 @@ async function initializeCollection() {
 function handleFileUpload(event) {
     const file = event.target.files[0];
     if (!file) return;
-    document.getElementById('fileInfo').innerHTML = `<i>📄</i> ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+    document.getElementById('fileInfo').innerHTML = `<svg class=af-ico aria-hidden=true><use href=#af-file></use></svg> ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
     const reader = new FileReader();
     reader.onload = function(e) { parseFileContent(e.target.result); };
     reader.readAsText(file);
@@ -774,12 +801,12 @@ function detectCategory(text) {
 }
 
 function getContinentIcon(continent) {
-    const icons = { 'africa':'🌍','asia':'🌏','europe':'🌍','north-america':'🌎','south-america':'🌎','cosmic':'🚀','worldwide':'🌐' };
-    return icons[continent] || '🌍';
+    const icons = { 'africa':'africa','asia':'globe','europe':'globe','north-america':'globe','south-america':'globe','cosmic':'rocket','worldwide':'globe' };
+    return AF.icon(icons[continent] || 'africa');
 }
 function getCategoryIcon(category) {
-    const icons = { 'continental':'🌍','cosmic':'🚀','worldwide':'🌐' };
-    return icons[category] || '📌';
+    const icons = { 'continental':'africa','cosmic':'rocket','worldwide':'globe' };
+    return AF.icon(icons[category] || 'pin');
 }
 
 function getImageForStory(story) {
@@ -800,14 +827,14 @@ function displayStoryPreviews(stories) {
         previewDiv.style.display = 'block';
         return;
     }
-    let html = '<h3>📖 Inkuru zabonetse (Zahinduwe mu Kinyarwanda):</h3>';
+    let html = '<h3><svg class=af-ico aria-hidden=true><use href=#af-book></use></svg> Inkuru zabonetse (Zahinduwe mu Kinyarwanda):</h3>';
     stories.forEach((story, index) => {
         const isDuplicate = isDuplicateFlyer(story.title, story.fullDescription);
         const continentDisplay = CONTINENT_NAMES[story.continent] || story.continent;
         const categoryDisplay = CATEGORY_NAMES[story.category] || story.category;
         html += `
             <div style="background: white; padding: 20px; border-radius: 10px; margin-top: 15px; border: 1px solid #e0e0e0;">
-                <h4 style="color: #2B5BFF;">${story.title} <span style="background:#3498db; color:white; padding:2px 10px; border-radius:15px; font-size:0.7rem;"><i>🇷🇼</i> Kinyarwanda</span></h4>
+                <h4 style="color: #2B5BFF;">${story.title} <span style="background:#3498db; color:white; padding:2px 10px; border-radius:15px; font-size:0.7rem;"><svg class=af-ico aria-hidden=true><use href=#af-africa></use></svg> Kinyarwanda</span></h4>
                 <p style="margin: 10px 0;">${story.previewDescription}</p>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0;">
                     ${(story.keywords || []).map(k => `<span style="background:#e0e0e0; padding:3px 12px; border-radius:20px; font-size:0.75rem;">#${k}</span>`).join('')}
@@ -815,13 +842,13 @@ function displayStoryPreviews(stories) {
                 <div style="display: flex; gap: 10px; margin-bottom: 10px; font-size:0.75rem;">
                     <span>${getContinentIcon(story.continent)} ${continentDisplay}</span>
                     <span>${getCategoryIcon(story.category)} ${categoryDisplay}</span>
-                    ${story.region ? `<span>📍 ${story.region}</span>` : ''}
+                    ${story.region ? `<span><svg class=af-ico aria-hidden=true><use href=#af-pin></use></svg> ${story.region}</span>` : ''}
                 </div>
-                ${isDuplicate ? `<div style="color: #e74c3c; font-size:0.8rem;">⚠️ ${DUPLICATE_WARNING}</div>` : ''}
+                ${isDuplicate ? `<div style="color: #e74c3c; font-size:0.8rem;"><svg class=af-ico aria-hidden=true><use href=#af-warn></use></svg> ${DUPLICATE_WARNING}</div>` : ''}
                 ${renderFlyerImageControls(index)}
                 <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 15px;">
-                    <button onclick="openEditor(${index})" style="background:#3498db; color:white; border:none; padding:8px 20px; border-radius:25px; cursor:pointer;">✏️ ${EDIT_BUTTON}</button>
-                    <button id="createFlyerBtn-${index}" onclick="generateFlyer(${index})" ${isDuplicate ? 'disabled' : ''} style="background:${isDuplicate ? '#ccc' : '#2ecc71'}; color:white; border:none; padding:8px 25px; border-radius:25px; cursor:${isDuplicate ? 'not-allowed' : 'pointer'};">🎨 <span id="createFlyerLabel-${index}">${isDuplicate ? ALREADY_EXISTS : CREATE_FLYER_BUTTON}</span></button>
+                    <button onclick="openEditor(${index})" style="background:#3498db; color:white; border:none; padding:8px 20px; border-radius:25px; cursor:pointer;"><svg class=af-ico aria-hidden=true><use href=#af-pen></use></svg> ${EDIT_BUTTON}</button>
+                    <button id="createFlyerBtn-${index}" onclick="generateFlyer(${index})" ${isDuplicate ? 'disabled' : ''} style="background:${isDuplicate ? '#ccc' : '#2ecc71'}; color:white; border:none; padding:8px 25px; border-radius:25px; cursor:${isDuplicate ? 'not-allowed' : 'pointer'};"><svg class=af-ico aria-hidden=true><use href=#af-palette></use></svg> <span id="createFlyerLabel-${index}">${isDuplicate ? ALREADY_EXISTS : CREATE_FLYER_BUTTON}</span></button>
                 </div>
             </div>
         `;
@@ -838,7 +865,7 @@ async function generateFlyer(storyIndex) {
     flyerCreateBusy = true;
     const btn = document.getElementById(`createFlyerBtn-${storyIndex}`);
     const label = document.getElementById(`createFlyerLabel-${storyIndex}`);
-    setBtnBusy(btn, true, label, `⏳ ${CLOUD_SAVING}`);
+    setBtnBusy(btn, true, label, `<svg class=af-ico aria-hidden=true><use href=#af-hourglass></use></svg> ${CLOUD_SAVING}`);
     try {
         syncStoryImageFromUrlInput(storyIndex);
         const story = extractedStories[storyIndex];
@@ -892,7 +919,7 @@ function openEditor(storyIndex) {
     modal.style.cssText = `position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); display:flex; justify-content:center; align-items:center; z-index:2000;`;
     modal.innerHTML = `
         <div style="background:white; border-radius:20px; padding:30px; max-width:600px; width:90%; max-height:90vh; overflow-y:auto;">
-            <h2 style="color:#2B5BFF;">✏️ Hindura Inkuru</h2>
+            <h2 style="color:#2B5BFF;"><svg class=af-ico aria-hidden=true><use href=#af-pen></use></svg> Hindura Inkuru</h2>
             <div style="margin-bottom:15px;"><label>Umutwe:</label><input type="text" id="editTitle" value="${escapeHtml(currentEditingStory.title)}" style="width:100%; padding:10px; border-radius:10px;"></div>
             <div style="margin-bottom:15px;"><label>Incamake:</label><textarea id="editPreview" rows="3" style="width:100%; padding:10px; border-radius:10px;">${escapeHtml(currentEditingStory.previewDescription)}</textarea></div>
             <div style="margin-bottom:15px;"><label>Inkuru Yuzuye:</label><textarea id="editFull" rows="6" style="width:100%; padding:10px; border-radius:10px;">${escapeHtml(currentEditingStory.fullDescription)}</textarea></div>
@@ -930,7 +957,7 @@ async function saveEditedStory() {
     storySaving = true;
     const storyIndexToClear = currentEditingStory.index;
     const btn = document.getElementById('editorSaveButton');
-    setBtnBusy(btn, true, btn, `⏳ ${CLOUD_SAVING}`);
+    setBtnBusy(btn, true, btn, `<svg class=af-ico aria-hidden=true><use href=#af-hourglass></use></svg> ${CLOUD_SAVING}`);
     try {
         syncStoryImageFromUrlInput(currentEditingStory.index);
         const currentUser = getCurrentUser();
@@ -1196,7 +1223,7 @@ function displayFlyers() {
     flyerCloudList = filtered;
     if (!filtered.length) {
         grid.className = 'flyers-grid';
-        grid.innerHTML = `<div class="no-results">📄 ${NO_RESULTS}</div>`;
+        grid.innerHTML = `<div class="no-results"><svg class=af-ico aria-hidden=true><use href=#af-file></use></svg> ${NO_RESULTS}</div>`;
         return;
     }
     if (flyerViewMode === 'cloud') {
@@ -1246,15 +1273,15 @@ function createFlyerCard(f, displayIndex) {
             <div class="flyer-content" style="padding: 12px;">
                 <h3 class="flyer-title" style="margin-bottom: 6px; font-size: 0.95rem; padding-right: 25px;">
                     ${f.title}
-                    <span class="translation-badge" style="background: #3498db; color: white; padding: 2px 6px; border-radius: 12px; font-size: 0.55rem; margin-left: 6px;"><i>🇷🇼</i> Kinyarwanda</span>
-                    <span class="expand-icon" style="cursor: pointer; float: right; font-size: 0.7rem;">${exp ? '▲' : '▼'}</span>
+                    <span class="translation-badge" style="background: #3498db; color: white; padding: 2px 6px; border-radius: 12px; font-size: 0.55rem; margin-left: 6px;"><svg class=af-ico aria-hidden=true><use href=#af-africa></use></svg> Kinyarwanda</span>
+                    <span class="expand-icon" style="cursor: pointer; float: right; font-size: 0.7rem;">${exp ? '<svg class=af-ico aria-hidden=true><use href=#af-chev-up></use></svg>' : '<svg class=af-ico aria-hidden=true><use href=#af-chev-down></use></svg>'}</span>
                 </h3>
                 ${exp ?
                     `<div class="flyer-description-full" style="margin-bottom: 10px; line-height: 1.4; font-size: 0.8rem;">${f.fullDescription || f.previewDescription}</div>` :
-                    `<div class="flyer-description-preview" style="margin-bottom: 10px; font-size: 0.8rem;">${f.previewDescription || (f.fullDescription ? f.fullDescription.substring(0, 100) + '...' : 'Nta bisobanuro')}<div class="read-more-hint" style="color: #999; font-size: 0.6rem; margin-top: 3px;">👇 ${CLICK_TO_READ}</div></div>`
+                    `<div class="flyer-description-preview" style="margin-bottom: 10px; font-size: 0.8rem;">${f.previewDescription || (f.fullDescription ? f.fullDescription.substring(0, 100) + '...' : 'Nta bisobanuro')}<div class="read-more-hint" style="color: #999; font-size: 0.6rem; margin-top: 3px;">${CLICK_TO_READ}</div></div>`
                 }
                 <div class="flyer-metadata" style="display: flex; gap: 10px; font-size: 0.65rem; color: #666; margin-bottom: 8px;">
-                    <span><i>📅</i> ${f.date}</span>
+                    <span><svg class=af-ico aria-hidden=true><use href=#af-calendar></use></svg> ${f.date}</span>
                 </div>
                 <div class="interaction-bar" style="display: flex; gap: 6px; flex-wrap: wrap;">
                     <button class="interaction-btn ${liked ? 'liked' : ''}" onclick="handleLike('${f.id}', event)" ${liked ? 'disabled' : ''}><span class="btn-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 1 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></span> ${f.likes || 0}</button>
@@ -1279,9 +1306,9 @@ function createFlyerCard(f, displayIndex) {
             class="flyer-references-toggle"
             aria-expanded="false"
             onclick="toggleReferences('${f.id}', ${JSON.stringify(f.title).replace(/"/g, '&quot;')}, event)">
-        <span class="flyer-references-icon">📚</span>
+        <span class="flyer-references-icon"><svg class=af-ico aria-hidden=true><use href=#af-pots></use></svg></span>
         <span class="flyer-references-label">Ibihamya</span>
-        <span class="flyer-references-caret">▾</span>
+        <span class="flyer-references-caret"><svg class=af-ico aria-hidden=true><use href=#af-chev-down></use></svg></span>
     </button>
     <div class="flyer-references-body"></div>
 </div>
@@ -1458,8 +1485,8 @@ function createFlyerTile(f, i, g) {
                 <p class="tile-snippet">${escapeHtml(snippet)}</p>
                 <div class="tile-meta">
                     <span>${getContinentIcon(f.continent)} ${escapeHtml(continent)}</span>
-                    <span>♥ ${f.likes || 0}</span>
-                    <span>💬 ${(f.comments || []).length}</span>
+                    <span><svg class=af-ico aria-hidden=true><use href=#af-heart></use></svg> ${f.likes || 0}</span>
+                    <span><svg class=af-ico aria-hidden=true><use href=#af-drum></use></svg> ${(f.comments || []).length}</span>
                 </div>
             </div>
         </div>`;
@@ -1485,14 +1512,14 @@ function renderFlyerCloud(grid, list) {
                             ${st.items.map((item) => createFlyerTile(item.f, item.index, item)).join('')}
                         </div>
                         <div class="stack-nav">
-                            <button type="button" onclick="rotateStackDir(${si}, -1, event)" title="Ikarita ibanza" aria-label="Ikarita ibanza">◀</button>
+                            <button type="button" onclick="rotateStackDir(${si}, -1, event)" title="Ikarita ibanza" aria-label="Ikarita ibanza"><svg class=af-ico aria-hidden=true><use href=#af-chev-left></use></svg></button>
                             <span class="stack-count">1/${st.items.length}</span>
-                            <button type="button" onclick="rotateStackDir(${si}, 1, event)" title="Ikarita ikurikira" aria-label="Ikarita ikurikira">▶</button>
+                            <button type="button" onclick="rotateStackDir(${si}, 1, event)" title="Ikarita ikurikira" aria-label="Ikarita ikurikira"><svg class=af-ico aria-hidden=true><use href=#af-chev-right></use></svg></button>
                         </div>
                     </div>`).join('')}
             </div>
         </div>
-        <div class="cloud-scroll-hint">🖱 Karaga uruziga rw'imbeba kugirango uhindure ikarita · Kanda usome inkuru</div>
+        <div class="cloud-scroll-hint"><svg class=af-ico aria-hidden=true><use href=#af-mouse></use></svg> Karaga uruziga rw'imbeba kugirango uhindure ikarita · Kanda usome inkuru</div>
         <div class="flyer-focus-layer" id="flyerFocusLayer"></div>`;
 
     const vp = document.getElementById('cloudViewport');
@@ -1538,10 +1565,10 @@ function renderFlyerFocusLayer() {
         <div class="focus-scrim" onclick="closeFlyerFocus(event)"></div>
         <div class="focus-panel" data-flyer-key="${key}" role="dialog" aria-modal="true" aria-label="${escapeHtml(f.title || '')}">
             <div class="focus-bar">
-                <button type="button" onclick="stepFlyerFocus(-1, event)" title="Inkuru ibanza" ${idx === 0 ? 'disabled' : ''}>◀</button>
+                <button type="button" onclick="stepFlyerFocus(-1, event)" title="Inkuru ibanza" ${idx === 0 ? 'disabled' : ''}><svg class=af-ico aria-hidden=true><use href=#af-chev-left></use></svg></button>
                 <span class="focus-count">${idx + 1} / ${flyerCloudList.length}</span>
-                <button type="button" onclick="stepFlyerFocus(1, event)" title="Inkuru ikurikira" ${idx === flyerCloudList.length - 1 ? 'disabled' : ''}>▶</button>
-                <button type="button" onclick="closeFlyerFocus(event)">✕ Funga</button>
+                <button type="button" onclick="stepFlyerFocus(1, event)" title="Inkuru ikurikira" ${idx === flyerCloudList.length - 1 ? 'disabled' : ''}><svg class=af-ico aria-hidden=true><use href=#af-chev-right></use></svg></button>
+                <button type="button" onclick="closeFlyerFocus(event)"><svg class=af-ico aria-hidden=true><use href=#af-close></use></svg> Funga</button>
             </div>
             <div class="focus-body">${createFlyerCard(f, idx)}</div>
         </div>`;
@@ -1707,10 +1734,10 @@ function renderFlyerWall(grid, list) {
     grid.className = 'flyers-grid flyer-wall' + (focusedFlyerId ? ' cloud-focused' : '');
     grid.innerHTML = `
         <div class="wall-viewport" id="flyerWallViewport">
-            <div class="wall-loading" id="flyerWallLoading">⏳ Tegereza, inkuta irimo gutangira...</div>
+            <div class="wall-loading" id="flyerWallLoading"><svg class=af-ico aria-hidden=true><use href=#af-hourglass></use></svg> Tegereza, inkuta irimo gutangira...</div>
             <div class="wall-caption" id="flyerWallCaption"></div>
         </div>
-        <div class="cloud-scroll-hint">🖱 Nyereza cyangwa koresha uruziga rw'imbeba kugirango uyobore · Kanda ifoto usome inkuru yuzuye</div>
+        <div class="cloud-scroll-hint"><svg class=af-ico aria-hidden=true><use href=#af-mouse></use></svg> Nyereza cyangwa koresha uruziga rw'imbeba kugirango uyobore · Kanda ifoto usome inkuru yuzuye</div>
         <div class="flyer-focus-layer" id="flyerFocusLayer"></div>`;
 
     const viewport = document.getElementById('flyerWallViewport');
@@ -1741,7 +1768,7 @@ function renderFlyerWall(grid, list) {
 
 /** No WebGL / no Three.js: the same flyers as ordinary cards inside the wall frame. */
 function wallStaticFallback(viewport, list, reason) {
-    viewport.innerHTML = `<div class="wall-off-note">🖼 ${reason} Inkuta y'amafoto ntikora hano, ariko utuzingo turagaragara nka makarita.
+    viewport.innerHTML = `<div class="wall-off-note"><svg class=af-ico aria-hidden=true><use href=#af-image></use></svg> ${reason} Inkuta y'amafoto ntikora hano, ariko utuzingo turagaragara nka makarita.
         <div class="wall-off-grid">${list.map((f, i) => createFlyerCard(f, i)).join('')}</div></div>`;
 }
 
@@ -2219,7 +2246,7 @@ function hoverWall() {
     const item = idx >= 0 ? flyerWall.items[idx] : null;
     if (flyerWall.caption) {
         // Titles live on the cards now, so the pill only offers the click hint
-        flyerWall.caption.textContent = item ? '📖 Kanda usome inkuru yuzuye' : '';
+        flyerWall.caption.textContent = item ? '<svg class=af-ico aria-hidden=true><use href=#af-book></use></svg> Kanda usome inkuru yuzuye' : '';
         flyerWall.caption.classList.toggle('show', !!item);
     }
     if (flyerWall.canvas) flyerWall.canvas.style.cursor = item ? 'pointer' : 'grab';
@@ -2419,12 +2446,12 @@ function hideLoginModal() {
     if (modal) modal.style.display = 'none';
 }
 function showLoginForm() {
-    document.getElementById('modalTitle').innerHTML = '<i>🔐</i> Injira';
+    document.getElementById('modalTitle').innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-lock></use></svg> Injira';
     document.getElementById('loginForm').style.display = 'block';
     document.getElementById('registerForm').style.display = 'none';
 }
 function showRegisterForm() {
-    document.getElementById('modalTitle').innerHTML = '<i>📝</i> Iyandikishe';
+    document.getElementById('modalTitle').innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-pen></use></svg> Iyandikishe';
     document.getElementById('loginForm').style.display = 'none';
     document.getElementById('registerForm').style.display = 'block';
 }
@@ -2528,12 +2555,12 @@ function updateUserStatus() {
     const authButton = document.getElementById('authButton');
     const nav = document.getElementById('numerologyNavBtn');
     if (role === 'registered' && email) {
-        if (badge) { badge.className = 'user-badge registered'; badge.innerHTML = `📧 ${name || email.split('@')[0]}`; }
-        if (authButton) { authButton.innerHTML = '👤 Konti yanjye'; authButton.onclick = showUserAccount; }
+        if (badge) { badge.className = 'user-badge registered'; badge.innerHTML = `<svg class=af-ico aria-hidden=true><use href=#af-mail></use></svg> ${name || email.split('@')[0]}`; }
+        if (authButton) { authButton.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-user></use></svg> Konti yanjye'; authButton.onclick = showUserAccount; }
         if (nav) nav.style.display = 'inline-flex';
     } else {
-        if (badge) { badge.className = 'user-badge anonymous'; badge.innerHTML = '🕶️ Uwihitira'; }
-        if (authButton) { authButton.innerHTML = '🔐 Injira'; authButton.onclick = showLoginModal; }
+        if (badge) { badge.className = 'user-badge anonymous'; badge.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-mask></use></svg> Uwihitira'; }
+        if (authButton) { authButton.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-lock></use></svg> Injira'; authButton.onclick = showLoginModal; }
         if (nav) nav.style.display = 'none';
     }
 }
@@ -2561,7 +2588,7 @@ function addColorRefreshButton() {
     const btn = document.createElement('button');
     btn.id = 'colorRefreshBtn';
     btn.className = 'clear-filter';
-    btn.innerHTML = '<i>🎨</i> Hindura Amabara';
+    btn.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-palette></use></svg> Hindura Amabara';
     btn.onclick = refreshAllColors;
     btn.style.cssText = 'background:linear-gradient(135deg, rgba(43,91,255,0.50), rgba(140,180,255,0.24)); color:white; border:1px solid rgba(255,255,255,0.30); padding:6px 14px; border-radius:8px; cursor:pointer; margin-left:10px; font-size:0.8rem; font-weight:700; backdrop-filter:blur(6px); box-shadow:inset 0 1px 0 rgba(255,255,255,0.40), 0 5px 14px rgba(6,16,66,0.26); transition:transform .18s ease, box-shadow .22s ease, background .22s ease;';
     filterSection.appendChild(btn);
@@ -2936,7 +2963,7 @@ async function injectManagerLink() {
     a.id = 'tabManager';
     a.style.background = '#f39c12';
     a.style.color = 'white';
-    a.innerHTML = '<i>👑</i> Igenzuriro';
+    a.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-crown></use></svg> Igenzuriro';
     navTabs.appendChild(a);
 }
 
@@ -3150,6 +3177,9 @@ const QUOTE_CATEGORY_COLORS = {
     'worldwide-unpopular':    '#7f8c8d',
     'worldwide-trending':     '#8e44ad'
 };
+
+// The roll opens on 👑 Abami, so a reader always lands on the kings first.
+const QUOTE_DEFAULT_CATEGORY = 'africa-kings';
 
 const QUOTE_AUTHORS_BY_CATEGORY = {
     'africa-indigenous': ['Mansa Musa', 'Shaka Zulu', 'Sundiata Keita', 'Queen Nzinga', 'Idris Alooma'],
@@ -3409,13 +3439,14 @@ async function fetchAuthorPortrait(author) {
 }
 
 let quoteRollState = {
-    category: 'worldwide-famous',
+    category: QUOTE_DEFAULT_CATEGORY,
     figures: [],
     index: 0,
     timer: null,
     autoAdvanceMs: 77000,
     paintToken: 0,
-    shown: {}                 // category:name -> how many of that figure's lines have been used
+    shown: {},                 // category:name -> how many of that figure's lines have been used
+    translateOn: false         // the reader asked for the Kinyarwanda rendering, keep it on
 };
 
 /**
@@ -3464,12 +3495,101 @@ function buildQuoteCardHTML(q, color, direction, portraitUrl, loading) {
             <div class="flyer__paper">
                 <div class="flyer__portrait">${portraitInner}</div>
                 <p class="flyer__quote">“${escapeHtml(q.quote || '')}”</p>
+                <p class="flyer__quote-rw" hidden></p>
                 <span class="flyer__author">— ${escapeHtml(q.author || '')}</span>
                 ${q.role ? `<span class="flyer__role">${escapeHtml(q.role)}</span>` : ''}
+                ${loading ? '' : `
+                <button type="button" class="quote-trans-btn" onclick="toggleQuoteTranslation(this)">
+                    ${window.AF ? AF.icon('africa') : ''}<span class="qt-label">Mu Kinyarwanda</span>
+                </button>`}
             </div>
             <div class="flyer__roll flyer__roll--bottom"></div>
         </div>
     `;
+}
+
+// ==================== QUOTE ROLL: KINYARWANDA RENDERING ====================
+const QUOTE_RW_CACHE = new Map();     // english line -> kinyarwanda line (null when it failed)
+
+function quoteCardParts(btn) {
+    const paper = btn.closest('.flyer__paper');
+    if (!paper) return {};
+    return {
+        en: paper.querySelector('.flyer__quote'),
+        rw: paper.querySelector('.flyer__quote-rw'),
+        label: btn.querySelector('.qt-label')
+    };
+}
+
+async function showQuoteTranslation(en, rw, label) {
+    // only the printed line is read, so nothing here is ever taken as markup
+    const text = (en.textContent || '').replace(/^[\s“”"']+|[\s“”"']+$/g, '');
+    if (!text) return;
+    if (!QUOTE_RW_CACHE.has(text)) {
+        rw.hidden = false;
+        rw.classList.add('is-pending');
+        rw.textContent = 'Birahindurwa...';
+        if (label) label.textContent = 'Birahindurwa...';
+        const out = await translateProverbLang(text, 'en', 'rw');
+        QUOTE_RW_CACHE.set(text, out && String(out).trim() ? String(out).trim() : null);
+    }
+    const value = QUOTE_RW_CACHE.get(text);
+    rw.classList.remove('is-pending');
+    if (!value) {
+        rw.textContent = 'Ntibyashobotse guhindura iyi nteruro.';
+        if (label) label.textContent = 'Ongera ugerageze';
+        return;
+    }
+    rw.textContent = value;
+    rw.hidden = false;
+    if (label) label.textContent = 'Hisha mu Kinyarwanda';
+}
+
+async function toggleQuoteTranslation(btn) {
+    const { en, rw, label } = quoteCardParts(btn);
+    if (!en || !rw) return;
+    if (!rw.hidden && !rw.classList.contains('is-pending')) {
+        rw.hidden = true;
+        quoteRollState.translateOn = false;
+        if (label) label.textContent = 'Mu Kinyarwanda';
+        return;
+    }
+    quoteRollState.translateOn = true;
+    await showQuoteTranslation(en, rw, label);
+}
+
+// once the option is on, every card that rolls in gets rendered the same way
+function translateFreshQuoteCard() {
+    const paper = document.querySelector('#quoteRollList .flyer__paper');
+    if (!paper) return;
+    const en = paper.querySelector('.flyer__quote');
+    const rw = paper.querySelector('.flyer__quote-rw');
+    const label = paper.querySelector('.qt-label');
+    if (en && rw) showQuoteTranslation(en, rw, label);
+}
+
+// ==================== QUOTE ROLL: WHERE IT SITS ====================
+// A wide screen keeps the roll as the right hand rail of .home-layout. On a small
+// screen it is lifted out of that grid and placed straight above the button group
+// (Ikora-nkuru / Ibyakusanyijwe / Ibarurizo / Ishakishe) instead of at the page end.
+const QUOTE_ROLL_SMALL = window.matchMedia('(max-width: 1099px)');
+
+function placeQuoteRollForViewport() {
+    const roll = document.getElementById('quoteRoll');
+    const tabs = document.querySelector('.nav-tabs');
+    const grid = document.querySelector('.home-layout');
+    if (!roll || !tabs || !grid) return;
+    if (QUOTE_ROLL_SMALL.matches) {
+        if (roll.nextElementSibling !== tabs) tabs.parentElement.insertBefore(roll, tabs);
+    } else if (roll.parentElement !== grid) {
+        grid.appendChild(roll);
+    }
+}
+
+if (QUOTE_ROLL_SMALL.addEventListener) {
+    QUOTE_ROLL_SMALL.addEventListener('change', placeQuoteRollForViewport);
+} else {
+    QUOTE_ROLL_SMALL.addListener(placeQuoteRollForViewport);   // older Safari
 }
 
 async function paintQuoteRoll(direction) {
@@ -3483,7 +3603,7 @@ async function paintQuoteRoll(direction) {
     }
 
     const color = QUOTE_CATEGORY_COLORS[quoteRollState.category]
-               || QUOTE_CATEGORY_COLORS['worldwide-famous'];
+               || QUOTE_CATEGORY_COLORS[QUOTE_DEFAULT_CATEGORY];
 
     // The library line is what gets printed; the web is only consulted for a figure the
     // library has no saying for, so a card is never left empty
@@ -3502,6 +3622,7 @@ async function paintQuoteRoll(direction) {
         return;
     }
     list.innerHTML = buildQuoteCardHTML(shown, color, direction, portraitUrl, false);
+    if (quoteRollState.translateOn) translateFreshQuoteCard();
 }
 
 function scheduleQuoteAutoAdvance() {
@@ -3514,7 +3635,7 @@ function scheduleQuoteAutoAdvance() {
 function setQuoteCategory(category, preserveIndex) {
     const key = QUOTE_FIGURES_BY_CATEGORY[category]
         ? category
-        : 'worldwide-famous';
+        : QUOTE_DEFAULT_CATEGORY;
     quoteRollState.category = key;
 
     const figures = QUOTE_FIGURES_BY_CATEGORY[key] || [];
@@ -3548,7 +3669,7 @@ function quoteRollPrev() {
 }
 
 function renderQuoteRoll(category) {
-    setQuoteCategory(category || 'worldwide-famous', false);
+    setQuoteCategory(category || QUOTE_DEFAULT_CATEGORY, false);
 }
 
 // ==================== EXTERNAL REFERENCES (multi-source) ====================
@@ -4078,6 +4199,7 @@ function dedupeLocalStorage() {
     startLogoColorCycle();
 
     // Quote roll init — respects the <option selected> in HTML
+    placeQuoteRollForViewport();
     const sel = document.getElementById('quoteContinentSelect');
     if (sel) onQuoteCategoryChange(sel.value);
 

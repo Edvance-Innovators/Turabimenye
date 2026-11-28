@@ -133,7 +133,7 @@
             const list = getHistory();
             histEl.innerHTML = list.length
                 ? list.map(h => {
-                    const ic = h.type === 'name' ? '👤' : h.type === 'word' ? '📖' : '📍';
+                    const ic = h.type === 'name' ? '<svg class=af-ico aria-hidden=true><use href=#af-user></use></svg>' : h.type === 'word' ? '<svg class=af-ico aria-hidden=true><use href=#af-book></use></svg>' : '<svg class=af-ico aria-hidden=true><use href=#af-pin></use></svg>';
                     return `<li><a href="${h.link || '#'}">${ic} ${h.query}</a></li>`;
                 }).join('')
                 : '<li class="acct-empty">Nta mashakiro.</li>';
@@ -145,7 +145,7 @@
                     <li>
                         <span class="saved-name">${m.source || m.target}</span>
                         <span class="saved-meta">${m.note || ''}</span>
-                        <button type="button" class="saved-del" data-id="${m.id}" title="Kuraho">✕</button>
+                        <button type="button" class="saved-del" data-id="${m.id}" title="Kuraho"><svg class=af-ico aria-hidden=true><use href=#af-close></use></svg></button>
                     </li>
                 `).join('')
                 : '<li class="acct-empty">Nta byabitswe.</li>';
@@ -171,7 +171,7 @@
                 <span class="acct-name">${label()}</span>
                 <span class="acct-role">${isRegistered() ? 'Konti' : 'Uwihitira'}</span>
             </div>
-            <button type="button" class="acct-caret" id="acctCaret" aria-label="Fungura menu">▾</button>
+            <button type="button" class="acct-caret" id="acctCaret" aria-label="Fungura menu"><svg class=af-ico aria-hidden=true><use href=#af-chev-down></use></svg></button>
 
             <div class="acct-menu" id="acctMenu" hidden>
                 <div class="acct-menu-head">
@@ -183,13 +183,13 @@
                 </div>
 
                 <ul class="acct-menu-links">
-                    <li><a href="index.html">🏠 Ahabanza</a></li>
-                    <li><a href="index.html#saved">📁 Ibyabitswe (${getSaved().length})</a></li>
+                    <li><a href="index.html"><svg class=af-ico aria-hidden=true><use href=#af-hut></use></svg> Ahabanza</a></li>
+                    <li><a href="index.html#saved"><svg class=af-ico aria-hidden=true><use href=#af-pots></use></svg> Ibyabitswe (${getSaved().length})</a></li>
                 </ul>
 
                 <div class="acct-menu-section">
                     <div class="acct-menu-title">
-                        <span>🕘 Amashakiro 5 ya nyuma</span>
+                        <span><svg class=af-ico aria-hidden=true><use href=#af-clock></use></svg> Amashakiro 5 ya nyuma</span>
                         <button type="button" class="acct-menu-clear" id="acctHistoryClear">Kuraho</button>
                     </div>
                     <ul id="acctHistoryList"></ul>
@@ -197,15 +197,15 @@
 
                 <div class="acct-menu-section">
                     <div class="acct-menu-title">
-                        <span>💾 Ibyabitswe mu konti</span>
+                        <span><svg class=af-ico aria-hidden=true><use href=#af-save></use></svg> Ibyabitswe mu konti</span>
                     </div>
                     <ul id="acctSavedList"></ul>
                 </div>
 
                 <div class="acct-menu-footer">
                     ${isRegistered()
-                        ? `<button type="button" class="acct-menu-logout" id="acctLogout">🚪 Sohoka</button>`
-                        : `<button type="button" class="acct-menu-login" id="acctLogin">🔐 Injira</button>`}
+                        ? `<button type="button" class="acct-menu-logout" id="acctLogout"><svg class=af-ico aria-hidden=true><use href=#af-door></use></svg> Sohoka</button>`
+                        : `<button type="button" class="acct-menu-login" id="acctLogin"><svg class=af-ico aria-hidden=true><use href=#af-lock></use></svg> Injira</button>`}
                 </div>
             </div>
         `;

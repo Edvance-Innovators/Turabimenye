@@ -760,16 +760,16 @@
         <!-- ===== MAIN NAV TABS ===== -->
         <div class="nav-tabs">
             <a class="nav-tab" href="index.html">
-                <i>🔍</i> Ikora-nkuru
+                <svg class="af-ico" aria-hidden="true"><use href="#af-search"></use></svg> Ikora-nkuru
             </a>
             <a class="nav-tab" href="index.html#collection">
-                <i>📚</i> Ibyakusanyirijwe
+                <svg class="af-ico" aria-hidden="true"><use href="#af-pots"></use></svg> Ibyakusanyirijwe
             </a>
             <a class="nav-tab active" href="numerology.html">
-                <i>🔢</i> Ibarurizo (Numerology)
+                <svg class="af-ico" aria-hidden="true"><use href="#af-medallion"></use></svg> Ibarurizo (Numerology)
             </a>
             <a class="nav-tab" href="past-lives.html">
-                <i>✨</i> Ishakishe mu bindi bihe
+                <svg class="af-ico" aria-hidden="true"><use href="#af-sparkle"></use></svg> Ishakishe mu bindi bihe
             </a>
         </div>
 
@@ -789,13 +789,13 @@
 
                 <div class="num-tabs" role="tablist">
                     <button type="button" class="num-tab active" data-cat="names" onclick="switchNumerologyTab('names')">
-                        👤 Amazina <span class="tab-count" id="countNames">0</span>
+                        <svg class="af-ico" aria-hidden="true"><use href="#af-user"></use></svg> Amazina <span class="tab-count" id="countNames">0</span>
                     </button>
                     <button type="button" class="num-tab" data-cat="words" onclick="switchNumerologyTab('words')">
-                        📖 Amagambo <span class="tab-count" id="countWords">0</span>
+                        <svg class="af-ico" aria-hidden="true"><use href="#af-book"></use></svg> Amagambo <span class="tab-count" id="countWords">0</span>
                     </button>
                     <button type="button" class="num-tab" data-cat="places" onclick="switchNumerologyTab('places')">
-                        📍 Ahantu <span class="tab-count" id="countPlaces">0</span>
+                        <svg class="af-ico" aria-hidden="true"><use href="#af-pin"></use></svg> Ahantu <span class="tab-count" id="countPlaces">0</span>
                     </button>
                 </div>
 
@@ -817,7 +817,7 @@
 
             <!-- ===== ASTROLOGY CHART & HOUSES (names only) ===== -->
             <div id="astroSection" class="astro-section" style="display: none;">
-                <h2>🔮 Ikarita y’inyenyeri (Astrology Chart)</h2>
+                <h2><svg class="af-ico" aria-hidden="true"><use href="#af-medallion"></use></svg> Ikarita y’inyenyeri (Astrology Chart)</h2>
                 <p class="sub">Iyi karita iboneka gusa ku <strong>mazina</strong>. Shyiramo itariki y’amavuko.</p>
 
                 <form class="birth-form" id="birthForm">
@@ -852,12 +852,12 @@
                 </div>
 
                 <div class="bodies-section" id="bodiesSection" style="display: none;">
-                    <h3>🪐 Imibumbe yo mu kirere (Celestial Bodies)</h3>
+                    <h3><svg class="af-ico" aria-hidden="true"><use href="#af-sun"></use></svg> Imibumbe yo mu kirere (Celestial Bodies)</h3>
                     <div class="bodies-grid" id="bodiesGrid"></div>
                 </div>
 
                 <div class="house-section" id="houseSection" style="display: none;">
-                    <h3>🏛️ Inzu yawe y’inyenyeri (Your Astrological House)</h3>
+                    <h3><svg class="af-ico" aria-hidden="true"><use href="#af-hut"></use></svg> Inzu yawe y’inyenyeri (Your Astrological House)</h3>
                     <div id="houseCardContainer"></div>
                 </div>
 
@@ -878,6 +878,7 @@
         </div>
     </div>
 
+    <script src="ui-icons.js"></script>
     <script src="data/family-names.js"></script>
     <script src="data/words.js"></script>
     <script src="data/places.js"></script>

@@ -3085,3 +3085,717 @@ body { overflow-x: clip; }
     .wall-viewport { height: min(62vh, 460px); }
     .wall-caption { font-size: 0.7rem; top: 10px; }
 }
+
+/* ====================================================================
+   HISTORY CALENDAR — orbital year dial behind the logo/title + day story
+   overlay drawn with the story-flyer card design (history-calendar.js)
+   ==================================================================== */
+.history-dial {
+    position: absolute;
+    left: -3%;
+    top: -16px;
+    width: 106%;
+    height: calc(100% + 58px);
+    z-index: 1;
+    pointer-events: none;          /* the header box is the click surface */
+    opacity: 0.96;
+    user-select: none;
+}
+
+.site-brand { touch-action: pan-y; }
+
+.history-dial-tip {
+    position: fixed;
+    z-index: 1400;
+    transform: translate(-50%, -150%);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-family: "JetBrains Mono", "Consolas", monospace;
+    font-size: 0.71rem;
+    font-weight: 700;
+    color: #14203f;
+    background: rgba(254, 235, 0, 0.94);
+    box-shadow: 0 8px 20px rgba(4, 10, 40, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.history-dial-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 5px 15px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.46);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 6px 16px rgba(6, 16, 66, 0.24);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+.history-dial-hint:hover { background: rgba(255, 255, 255, 0.30); transform: translateY(-1px); }
+
+/* ---- overlay shell ---- */
+.hist-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(4, 10, 40, 0.74);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    opacity: 0;
+    transition: opacity 0.22s ease;
+    overflow-y: auto;
+}
+.hist-overlay.is-open { opacity: 1; }
+
+.hist-modal {
+    position: relative;
+    width: min(580px, 100%);
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 14px 14px 16px;
+    border-radius: 22px;
+    background: linear-gradient(168deg, #ffffff 0%, #eaf1ff 100%);
+    box-shadow: 0 28px 64px rgba(3, 8, 35, 0.50);
+    transform: translateY(16px) scale(0.985);
+    transition: transform 0.25s ease;
+}
+.hist-overlay.is-open .hist-modal { transform: none; }
+
+.hist-close {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    z-index: 5;
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(43, 91, 255, 0.12);
+    color: #183a86;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.hist-close:hover { background: rgba(43, 91, 255, 0.24); }
+
+.hist-rail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 4px 12px;
+    padding-right: 26px;
+}
+.hist-kicker {
+    font-size: 0.63rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: #2B5BFF;
+}
+.hist-date { font-size: 0.86rem; font-weight: 800; color: #16336e; }
+.hist-nav { display: inline-flex; gap: 5px; }
+.hist-nav button {
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(43, 91, 255, 0.32);
+    background: rgba(43, 91, 255, 0.08);
+    color: #183a86;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.hist-nav button:hover { background: rgba(43, 91, 255, 0.20); }
+
+/* ---- the card itself is a normal .flyer-card, only sized ---- */
+.hist-flyer { width: 100%; cursor: default; }
+.hist-flyer .flyer-image { height: 196px; }
+.hist-flyer .flyer-content { padding: 14px; }
+.hist-flyer .hist-body { font-size: 0.93rem; line-height: 1.7; }
+
+.hist-kw { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.hist-kw span {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #1c3fa8;
+    background: rgba(43, 91, 255, 0.10);
+    border: 1px solid rgba(43, 91, 255, 0.26);
+}
+
+.hist-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.hist-lang {
+    padding: 7px 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.72);
+    color: #183a86;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.hist-lang:hover { background: #ffffff; }
+
+/* ---- other stories on the same date ---- */
+.hist-others {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+}
+.hist-others-label { font-size: 0.72rem; font-weight: 800; color: #5b6b86; }
+.hist-others button {
+    padding: 5px 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(43, 91, 255, 0.26);
+    background: rgba(255, 255, 255, 0.72);
+    color: #1b2f57;
+    font-size: 0.71rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+}
+.hist-others button:hover { background: #ffffff; }
+.hist-others button.is-on {
+    background: linear-gradient(135deg, #2B5BFF, #6f97ff);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.6);
+}
+
+/* ---- the "save it with my story flyers" ask ---- */
+.hist-ask {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(43, 91, 255, 0.13), rgba(140, 180, 255, 0.24));
+    border: 1px solid rgba(43, 91, 255, 0.30);
+}
+.hist-ask-text { flex: 1 1 220px; font-size: 0.82rem; font-weight: 700; color: #1b2f57; }
+.hist-ask button {
+    padding: 8px 17px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.78);
+    color: #183a86;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+.hist-ask button.is-primary {
+    background: linear-gradient(135deg, #2B5BFF, #6f97ff);
+    color: #ffffff;
+    box-shadow: 0 8px 18px rgba(20, 50, 160, 0.34);
+}
+.hist-ask button:hover { transform: translateY(-1px); }
+.hist-ask button:disabled { opacity: 0.65; cursor: wait; transform: none; }
+.hist-ask.is-saved {
+    background: linear-gradient(135deg, rgba(46, 204, 113, 0.16), rgba(120, 220, 170, 0.26));
+    border-color: rgba(30, 140, 90, 0.36);
+}
+
+@media (max-width: 560px) {
+    .history-dial { top: -10px; height: calc(100% + 34px); opacity: 0.9; }
+    .hist-rail { flex-direction: column; align-items: flex-start; }
+    .hist-flyer .flyer-image { height: 158px; }
+}
+
+/* ====================================================================
+   UI KIT v2 - SOFT (NEUMORPHIC) CONTROLS + AFRICAN VECTOR ICONS
+   --------------------------------------------------------------------
+   Follows Images/ui-grid-system-neumorphic-*.webp: pills and soft squares
+   that look pressed out of the page, trays that look carved into it, a
+   white pill search field and one warm accent button per group - but in
+   the blue/yellow palette the site already uses.
+   Icons come from ui-icons.js (drawn like the grid in Images/).
+   ==================================================================== */
+:root {
+    --af-2: #FEEB00;              /* the warm detail inside every icon */
+    --ui-r: 20px;
+    --ui-pill: 999px;
+    --ui-hi: -6px -6px 14px rgba(255, 255, 255, 0.30);
+    --ui-lo: 7px 9px 20px rgba(7, 20, 64, 0.34);
+    --ui-raise: var(--ui-hi), var(--ui-lo);
+    --ui-raise-sm: -3px -3px 8px rgba(255, 255, 255, 0.26), 4px 5px 12px rgba(7, 20, 64, 0.28);
+    --ui-inset: inset 5px 5px 12px rgba(7, 20, 64, 0.30), inset -5px -5px 12px rgba(255, 255, 255, 0.22);
+    --ui-inset-sm: inset 3px 3px 7px rgba(7, 20, 64, 0.26), inset -3px -3px 7px rgba(255, 255, 255, 0.20);
+    --ui-glass: linear-gradient(150deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.09) 58%, rgba(255, 255, 255, 0.16) 100%);
+    --ui-rim: 1px solid rgba(255, 255, 255, 0.34);
+    --ui-gold: linear-gradient(135deg, var(--theme-yellow) 0%, var(--theme-yellow-2) 100%);
+    --ui-ink: #12245e;            /* text on gold */
+}
+
+/* ---- the icons themselves ---- */
+.af-ico {
+    width: 1.2em;
+    height: 1.2em;
+    flex: 0 0 auto;
+    display: inline-block;
+    vertical-align: -0.24em;
+    fill: currentColor;
+}
+button .af-ico, .nav-tab .af-ico, .filter-option .af-ico, .view-btn .af-ico,
+.filter-dropdown-btn .af-ico, .action-btn .af-ico, .manager-btn .af-ico {
+    width: 1.25em;
+    height: 1.25em;
+    vertical-align: -0.22em;
+}
+/* light panels would lose a yellow detail - swap it for sun amber */
+.hist-modal, .story-preview, .format-example, .parser-section, .stat-card,
+.manager-card, .comment-item, .acct-menu, .filter-dropdown-content, .saved-item {
+    --af-2: #C8820A;
+}
+
+/* ---- every control is a soft pill that lifts off the page ---- */
+.nav-tab, .manager-tab, .extract-btn, .generate-flyer-btn, .login-btn, .anonymous-btn,
+.view-btn, .manager-btn, .pl-btn, .num-tab, .download-btn, .shared-btn, .action-btn,
+.filter-dropdown-btn, .proverb-lang-btn, .save-match-btn, .flyer-image-file-btn,
+.flyer-image-url-btn, .comment-input button, .hist-ask button, .hist-lang,
+.hist-nav button, .hist-others button, .acct-menu-login, .acct-menu-logout,
+.acct-menu-clear, .return-link, .pl-option, .name-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    border: var(--ui-rim) !important;
+    border-radius: var(--ui-pill) !important;
+    box-shadow: var(--ui-raise-sm) !important;
+    font-family: inherit !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    cursor: pointer !important;
+    text-decoration: none !important;
+    transition: transform .16s ease, box-shadow .2s ease, background .2s ease, color .2s ease !important;
+}
+.nav-tab, .manager-tab, .view-btn, .num-tab, .filter-dropdown-btn, .pl-option, .hist-others button {
+    padding: 10px 18px !important;
+    font-size: 0.9rem !important;
+}
+.extract-btn, .generate-flyer-btn, .login-btn, .anonymous-btn, .manager-btn,
+.pl-btn, .download-btn, .save-match-btn, .acct-menu-login, .acct-menu-logout {
+    padding: 12px 24px !important;
+    font-size: 0.94rem !important;
+}
+/* quiet controls: glass rather than solid blue */
+.nav-tab, .manager-tab, .view-btn, .num-tab, .filter-dropdown-btn, .proverb-lang-btn,
+.hist-others button, .hist-lang, .hist-nav button, .shared-btn, .return-link, .name-pill {
+    background: var(--ui-glass) !important;
+    color: #ffffff !important;
+}
+.nav-tab:hover, .manager-tab:hover, .view-btn:hover, .num-tab:hover,
+.filter-dropdown-btn:hover, .pl-option:hover, .hist-others button:hover,
+.hist-lang:hover, .hist-nav button:hover, .shared-btn:hover, .return-link:hover {
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.40), rgba(255, 255, 255, 0.16)) !important;
+    box-shadow: var(--ui-raise) !important;
+    transform: translateY(-1px);
+}
+/* chosen one: raised solid blue, still no yellow contour */
+.nav-tab.active, .manager-tab.active, .view-btn.active, .num-tab.active,
+.filter-option.active, .hist-others button.is-on, .pl-option.is-on, .nav-tab:hover {
+    background: var(--btn-fill) !important;
+    color: #ffffff !important;
+    box-shadow: var(--ui-raise), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+/* the warm accent action - one per group, like the reference card */
+.extract-btn, .generate-flyer-btn, .login-btn, .manager-btn.primary, .pl-btn:not(.ghost),
+.acct-menu-login, .save-match-btn, .hist-ask button.is-primary, .shared-btn-primary,
+.comment-input button, .download-btn {
+    background: var(--ui-gold) !important;
+    border-color: rgba(255, 255, 255, 0.55) !important;
+    color: var(--ui-ink) !important;
+    box-shadow: var(--ui-raise), 0 0 0 1px rgba(255, 213, 79, 0.35) !important;
+    /* a yellow icon detail on a yellow button disappears, so darken it here */
+    --af-2: rgba(18, 37, 94, 0.55);
+}
+.extract-btn:hover, .generate-flyer-btn:hover, .login-btn:hover, .manager-btn.primary:hover,
+.pl-btn:not(.ghost):hover, .hist-ask button.is-primary:hover, .shared-btn-primary:hover,
+.comment-input button:hover, .download-btn:hover, .acct-menu-login:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--ui-raise), 0 0 22px rgba(254, 235, 0, 0.35) !important;
+}
+.extract-btn:active, .generate-flyer-btn:active, .login-btn:active, .nav-tab:active,
+.manager-tab:active, .view-btn:active, .action-btn:active, .manager-btn:active,
+.pl-btn:active, .filter-dropdown-btn:active, .hist-ask button:active,
+.proverb-lang-btn:active, .shared-btn:active, .download-btn:active, .comment-input button:active {
+    transform: translateY(1px) scale(0.99);
+    box-shadow: var(--ui-inset-sm) !important;
+}
+:is(.nav-tab, .manager-tab, .view-btn, .extract-btn, .login-btn, .action-btn,
+    .filter-dropdown-btn, .pl-btn, .manager-btn, .hist-lang, .acct-menu-login,
+    .acct-menu-logout, .shared-btn, .download-btn):focus-visible {
+    outline: 3px solid rgba(254, 235, 0, 0.85) !important;
+    outline-offset: 3px;
+}
+
+/* ---- round discs: only the controls that hold a single icon ---- */
+.proverb-refresh, .quote-roll-arrow, .close-btn, .proverb-trans-close, .hist-close,
+.saved-del, .acct-caret {
+    border-radius: 50% !important;
+}
+.proverb-refresh, .quote-roll-arrow, .hist-close, .close-btn, .proverb-trans-close,
+.saved-del, .acct-caret {
+    width: 38px !important;
+    height: 38px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: var(--ui-rim) !important;
+    background: var(--ui-glass) !important;
+    color: #ffffff !important;
+    box-shadow: var(--ui-raise-sm) !important;
+    cursor: pointer !important;
+}
+.proverb-refresh:hover, .quote-roll-arrow:hover, .close-btn:hover, .proverb-trans-close:hover,
+.hist-close:hover, .saved-del:hover, .acct-caret:hover {
+    box-shadow: var(--ui-raise) !important;
+    transform: translateY(-1px) scale(1.04);
+}
+/* the picture picker keeps its words, so it stays a pill - just smaller */
+.flyer-image-file-btn, .flyer-image-url-btn {
+    padding: 10px 20px !important;
+    font-size: 0.88rem !important;
+}
+.action-btn {
+    padding: 8px 16px !important;
+    font-size: 0.82rem !important;
+}
+
+/* the dial arrows lost their ◀▶▲▼ characters in favour of vector chevrons */
+.quote-roll-arrow::before,
+.quote-roll-arrow--prev::before,
+.quote-roll-arrow--next::before { content: none !important; }
+
+/* ---- carved trays: tab bar, view switch, filter row ---- */
+.nav-tabs, .view-toggle, .manager-tabs, .controls, .filter-section {
+    background: rgba(9, 22, 66, 0.22) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 26px !important;
+    box-shadow: var(--ui-inset) !important;
+    padding: 10px !important;
+}
+.view-toggle { border-radius: 999px !important; display: inline-flex !important; gap: 6px !important; }
+
+/* ---- white pill search field with the icon sitting inside it ---- */
+.search-box { position: relative !important; }
+.search-box input, .manager-search input, input#searchInput {
+    border-radius: var(--ui-pill) !important;
+    padding: 12px 18px 12px 46px !important;
+    border: 1px solid rgba(255, 255, 255, 0.72) !important;
+    background: linear-gradient(180deg, #ffffff 0%, #f2f6ff 100%) !important;
+    color: #12245e !important;
+    box-shadow: var(--ui-raise-sm), inset 0 1px 2px rgba(7, 20, 64, 0.10) !important;
+}
+.search-box .af-ico.search-ico {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 19px;
+    height: 19px;
+    color: #2B5BFF;
+    --af-2: #C8820A;
+    pointer-events: none;
+}
+
+/* ---- panels and cards: soft squares, carved edges, no hard outlines ---- */
+.parser-section, .file-upload-section, .story-preview, .format-example, .quote-roll,
+.stat-card, .manager-card, .comments-section, .comment-item, .focus-panel, .birth-chip,
+.cloud-scroll-hint, .saved-item, .acct-menu, .filter-dropdown-content, .num-panel,
+.pl-card, .shared-card, .shared-error {
+    border-radius: var(--ui-r) !important;
+    box-shadow: var(--ui-raise) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+}
+.parser-section, .story-preview, .quote-roll, .num-panel, .pl-card, .shared-card {
+    background: var(--ui-glass) !important;
+}
+.stat-card, .manager-card, .acct-menu, .filter-dropdown-content, .saved-item, .comment-item {
+    background: linear-gradient(180deg, #ffffff 0%, #eef3ff 100%) !important;
+    color: #12245e !important;
+}
+
+/* ---- modals ---- */
+.login-modal, .hist-modal {
+    border-radius: 26px !important;
+    box-shadow: 0 30px 70px rgba(3, 8, 35, 0.50), var(--ui-hi) !important;
+    border: var(--ui-rim) !important;
+}
+
+/* ---- small pills: badges and chips ---- */
+.count-badge, .session-badge, .translation-badge, .continent-badge, .flyer-image-badge,
+.active-filter-badge, .hist-kw span, .pl-badge {
+    border-radius: var(--ui-pill) !important;
+    box-shadow: var(--ui-inset-sm) !important;
+    padding: 3px 10px !important;
+    font-weight: 800 !important;
+}
+
+/* ---- dropdown carets follow the open/closed state ---- */
+.filter-dropdown-btn .af-ico { transition: transform .2s ease; }
+.filter-dropdown:hover .filter-dropdown-btn .af-ico { transform: rotate(180deg); }
+
+/* ---- toast bubbles: soft pills in the same family, ink on light blue ---- */
+#wrzkkToasts > .toast {
+    background: linear-gradient(180deg, #ffffff 0%, #e9f0ff 100%) !important;
+    color: #12245e !important;
+    border: 1px solid rgba(255, 255, 255, 0.8) !important;
+    box-shadow: var(--ui-raise-sm) !important;
+    --af-2: #C8820A;
+}
+#wrzkkToasts > .toast .af-ico { width: 1.3em; height: 1.3em; }
+#wrzkkToasts > .toast-success .af-ico { color: #17915a; }
+#wrzkkToasts > .toast-warning .af-ico { color: #c8820a; }
+#wrzkkToasts > .toast-error .af-ico { color: #cf3f36; }
+
+/* ====================================================================
+   REFERENCE SHEET v2 - Images/elements-web-design-big-set-26046232.jpg
+   --------------------------------------------------------------------
+   Same blue/yellow palette, now with the structural vocabulary of that
+   sheet: glossy pills with a specular top edge and a dark rim, navy
+   title bars on panels, recessed input rows, split caret buttons, a
+   segmented navy tab strip and grooved progress rails.
+   ==================================================================== */
+:root {
+    --ref-bar: linear-gradient(180deg, #2f5cf0 0%, #1c3bc0 52%, #12245e 100%);
+    --ref-row: linear-gradient(180deg, #e7eefc 0%, #ffffff 55%, #f5f8ff 100%);
+    --ref-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.50) 0%, rgba(255, 255, 255, 0.16) 47%, rgba(255, 255, 255, 0) 48%, rgba(255, 255, 255, 0.08) 100%);
+    --ref-groove: inset 0 2px 5px rgba(7, 20, 64, 0.24), inset 0 -1px 0 rgba(255, 255, 255, 0.75);
+    --ref-edge: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(9, 22, 66, 0.22);
+    --ref-hair: 1px solid rgba(9, 22, 66, 0.20);
+    --ref-hatch: repeating-linear-gradient(115deg, rgba(9, 22, 66, 0.10) 0 3px, rgba(255, 255, 255, 0.55) 3px 6px);
+}
+
+/* ---- 1. glossy pills: every control gets the sheen + dark bottom rim ---- */
+.nav-tab, .manager-tab, .view-btn, .num-tab, .filter-dropdown-btn, .pl-option, .hist-lang,
+.hist-nav button, .hist-others button, .shared-btn, .return-link, .name-pill, .proverb-lang-btn,
+.action-btn, .flyer-image-file-btn, .flyer-image-url-btn, .comment-input button, .acct-menu-login,
+.acct-menu-logout, .acct-menu-clear, .save-match-btn, .extract-btn, .generate-flyer-btn,
+.login-btn, .anonymous-btn, .manager-btn, .pl-btn, .download-btn, .quote-roll-arrow,
+.filter-bar button, .style-option {
+    box-shadow: var(--ui-raise-sm), var(--ref-edge) !important;
+}
+/* quiet glass controls keep their fill, only the top half turns specular */
+.nav-tab, .manager-tab, .view-btn, .num-tab, .filter-dropdown-btn, .proverb-lang-btn,
+.hist-others button, .hist-lang, .hist-nav button, .shared-btn, .return-link, .name-pill,
+.anonymous-btn, .acct-menu-logout, .acct-menu-clear {
+    background-image: var(--ref-gloss), var(--ui-glass) !important;
+}
+/* the chosen one and the solid blue controls */
+.nav-tab.active, .manager-tab.active, .view-btn.active, .num-tab.active,
+.filter-option.active, .hist-others button.is-on, .pl-option.is-on, .quote-roll-arrow,
+.focus-bar button, .shared-btn-secondary, .shared-btn-copy, .user-status button,
+.filter-bar button, .interaction-btn.liked {
+    background-image: var(--ref-gloss), var(--btn-fill) !important;
+}
+/* the warm accent action */
+.extract-btn, .generate-flyer-btn, .login-btn, .manager-btn.primary, .pl-btn:not(.ghost),
+.acct-menu-login, .save-match-btn, .hist-ask button.is-primary, .comment-input button,
+.download-btn, .shared-btn-primary {
+    background-image: var(--ref-gloss), var(--ui-gold) !important;
+}
+/* controls that bring their own colour only need the sheen on top */
+.action-btn, .pl-option, .flyer-image-file-btn, .flyer-image-url-btn, .hist-ask button,
+.manager-btn.danger, .manager-btn.success, .style-option, .pl-btn.ghost, .clear-filter {
+    background-image: var(--ref-gloss) !important;
+}
+
+/* ---- 2. navy title bars, like the headers on the sheet's panels ---- */
+.parser-title, .manager-card h2, .settings-card h3, .pl-setup h2, .pl-bars h4,
+.quote-roll-header h3, .shared-header h1, .astro-section h2, .add-prompt h2,
+.family-results h2, .num-card h3, .family-card h3, .bodies-section h3,
+.live-section h3, .house-section h3, .match-block h3 {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    background: var(--ref-bar) !important;
+    background-image: var(--ref-gloss), var(--ref-bar) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.32) !important;
+    border-radius: 14px !important;
+    padding: 10px 16px !important;
+    margin: 0 0 16px !important;
+    box-shadow: var(--ui-raise-sm), var(--ref-edge) !important;
+    font-size: 1.02rem !important;
+    line-height: 1.3 !important;
+    letter-spacing: 0 !important;
+    /* a yellow icon detail reads perfectly on navy */
+    --af-2: var(--theme-yellow);
+}
+.parser-title .af-ico, .manager-card h2 .af-ico, .settings-card h3 .af-ico,
+.pl-setup h2 .af-ico, .pl-bars h4 .af-ico, .quote-roll-header h3 .af-ico,
+.shared-header h1 .af-ico, .astro-section h2 .af-ico, .num-card h3 .af-ico,
+.family-card h3 .af-ico, .live-section h3 .af-ico, .house-section h3 .af-ico,
+.bodies-section h3 .af-ico, .match-block h3 .af-ico {
+    width: 22px;
+    height: 22px;
+    vertical-align: -0.18em;
+}
+
+/* ---- 3. recessed input rows (never the tick boxes or file pickers) ---- */
+.form-group input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]),
+.form-group select, .form-group textarea, .pl-field input, .num-form input, .birth-form input,
+.birth-form .field input, .comment-input input, .search-bar input, .filter-bar input,
+.filter-bar select, .text-input-area textarea, #historicalText,
+.modal-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]),
+.modal-content textarea, .login-modal input {
+    background: var(--ref-row) !important;
+    background-image: none !important;
+    border: var(--ref-hair) !important;
+    border-radius: 12px !important;
+    color: var(--ui-ink) !important;
+    box-shadow: var(--ref-groove) !important;
+    padding: 12px 14px !important;
+    font-family: inherit !important;
+    font-size: 0.95rem !important;
+}
+.form-group input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+.form-group select:focus, .form-group textarea:focus, .pl-field input:focus,
+.num-form input:focus, .birth-form input:focus, .comment-input input:focus,
+.search-bar input:focus, .filter-bar select:focus, .text-input-area textarea:focus,
+#historicalText:focus, .login-modal input:focus, .modal-content input:focus {
+    outline: none !important;
+    border-color: #2B5BFF !important;
+    box-shadow: var(--ref-groove), 0 0 0 3px rgba(254, 235, 0, 0.55) !important;
+}
+.form-group input::placeholder, .comment-input input::placeholder, .search-bar input::placeholder,
+.pl-field input::placeholder, .num-form input::placeholder, #historicalText::placeholder {
+    color: rgba(18, 36, 94, 0.48) !important;
+}
+/* the sheet's tick boxes stay small boxes, never a stretched row */
+.form-group input[type="checkbox"], .form-group input[type="radio"] {
+    width: auto !important;
+    height: auto !important;
+    margin: 0 6px 0 0 !important;
+    padding: 0 !important;
+    accent-color: #1c3bc0;
+    vertical-align: -2px;
+    cursor: pointer;
+}
+.form-group label:has(input[type="checkbox"]),
+.form-group label:has(input[type="radio"]) {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin-bottom: 0 !important;
+}
+
+/* the quote roll's own picker keeps its triangle, in the sheet's colours */
+.quote-continent-select {
+    background-color: #ffffff !important;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='7' viewBox='0 0 9 7'><path fill='%2312245e' d='M0 0 L9 0 L4.5 7 Z'/></svg>") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 9px center !important;
+    border: var(--ref-hair) !important;
+    border-radius: 999px !important;
+    color: var(--ui-ink) !important;
+    box-shadow: var(--ref-groove) !important;
+}
+
+/* the row labels sit above the groove in the sheet - keep them quiet ink */
+.form-group label, .pl-field label, .birth-form label {
+    color: #12245e !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.02em !important;
+}
+
+/* ---- 4. split caret buttons: the chevron lives in its own dark cell ---- */
+.filter-dropdown-btn > .af-ico:last-child {
+    width: 26px !important;
+    height: 26px !important;
+    padding: 5px !important;
+    box-sizing: border-box !important;
+    border-radius: 9px !important;
+    background: var(--ref-bar) !important;
+    background-image: var(--ref-gloss), var(--ref-bar) !important;
+    color: #ffffff !important;
+    --af-2: rgba(255, 255, 255, 0.85);
+    box-shadow: var(--ref-edge), -2px 0 0 rgba(9, 22, 66, 0.28) !important;
+}
+/* only the caret turns when the menu opens, not the leading icon */
+.filter-dropdown:hover .filter-dropdown-btn .af-ico { transform: none; }
+.filter-dropdown:hover .filter-dropdown-btn > .af-ico:last-child { transform: rotate(180deg); }
+
+/* ---- 5. segmented navy tab strip ---- */
+.nav-tabs, .manager-tabs, .num-tabs, .pl-shell .nav-tabs {
+    background: var(--ref-bar) !important;
+    background-image: var(--ref-gloss), var(--ref-bar) !important;
+    border: 1px solid rgba(255, 255, 255, 0.30) !important;
+    border-radius: 18px !important;
+    box-shadow: var(--ui-raise), var(--ref-edge) !important;
+    padding: 9px !important;
+}
+
+/* ---- 6. grooved progress rails ---- */
+.pl-progress-bar, .pl-bar-track, .pl-bar-row .pl-bar-track {
+    height: 12px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(180deg, #dce6fa 0%, #f6f9ff 100%) !important;
+    background-image: var(--ref-hatch) !important;
+    border: var(--ref-hair) !important;
+    box-shadow: var(--ref-groove) !important;
+    overflow: hidden !important;
+}
+.pl-progress-fill, .pl-bar-fill, .pl-bar-row .pl-bar-fill {
+    background: var(--ref-bar) !important;
+    background-image: var(--ref-gloss), var(--ref-bar) !important;
+    border-radius: 999px !important;
+    box-shadow: var(--ref-edge) !important;
+}
+
+/* ---- 7. seals and badges: the round "BEST" medallion of the sheet ---- */
+.pl-hero .pl-badge, .num-tab .tab-count, .count-badge, .session-badge {
+    background: var(--ref-bar) !important;
+    background-image: var(--ref-gloss), var(--ref-bar) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    box-shadow: 0 0 0 1px rgba(9, 22, 66, 0.20), var(--ref-edge) !important;
+    font-weight: 800 !important;
+}
+
+/* ---- 8. menu rows inside an open dropdown are recessed rows too ---- */
+.filter-dropdown-content .filter-option {
+    background: var(--ref-row) !important;
+    border: var(--ref-hair) !important;
+    border-radius: 10px !important;
+    color: var(--ui-ink) !important;
+    box-shadow: var(--ref-groove) !important;
+    padding: 9px 12px !important;
+}
+.filter-dropdown-content .filter-option.active {
+    background: var(--ref-bar) !important;
+    background-image: var(--ref-gloss), var(--ref-bar) !important;
+    color: #ffffff !important;
+    box-shadow: var(--ref-edge) !important;
+    --af-2: var(--theme-yellow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-tab, .manager-tab, .view-btn, .extract-btn, .login-btn, .action-btn,
+    .manager-btn, .pl-btn, .hist-ask button, .shared-btn, .download-btn, .proverb-refresh,
+    .quote-roll-arrow, .close-btn, .hist-close, .filter-dropdown-btn > .af-ico,
+    .style-option, .filter-option, .num-tab, .manager-tab, .clear-filter { transition: none !important; }
+    .nav-tab:hover, .extract-btn:hover, .login-btn:hover, .manager-btn.primary:hover,
+    .pl-btn:not(.ghost):hover, .filter-dropdown-btn:hover, .style-option:hover {
+        transform: none !important;
+    }
+}
+

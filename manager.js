@@ -73,6 +73,31 @@ function safeSetItem(key, value) {
     }
 }
 
+// the casual ✅/⚠️ that lead the messages are drawn as vector icons inside the toast
+const TOAST_GLYPHS = [
+    { raw: '✅', icon: 'check' }, { raw: '❌', icon: 'close' }, { raw: '⚠️', icon: 'warn' },
+    { raw: '⚠', icon: 'warn' }, { raw: 'ℹ️', icon: 'info' }, { raw: 'ℹ', icon: 'info' },
+    { raw: '🔄', icon: 'refresh' }, { raw: '💾', icon: 'save' }, { raw: '📄', icon: 'file' },
+    { raw: '📌', icon: 'pin' }, { raw: '🔔', icon: 'bell' }, { raw: '🧹', icon: 'trash' },
+    { raw: '🔐', icon: 'lock' }, { raw: '📧', icon: 'mail' }, { raw: '👤', icon: 'user' },
+    { raw: '🗑️', icon: 'trash' }, { raw: '💬', icon: 'drum' }, { raw: '📅', icon: 'calendar' },
+    { raw: '🌍', icon: 'africa' }, { raw: '📷', icon: 'image' }, { raw: '🎨', icon: 'palette' },
+    { raw: '❤️', icon: 'heart' }, { raw: '🕶️', icon: 'mask' }, { raw: '👑', icon: 'crown' },
+    { raw: '✨', icon: 'sparkle' }, { raw: '🌟', icon: 'star' }, { raw: '📘', icon: 'book' },
+    { raw: '🚀', icon: 'rocket' }, { raw: '❓', icon: 'help' }, { raw: '☁️', icon: 'cloud' }
+];
+
+// text nodes only, so a message built from err.message can never inject markup
+function fillToast(toast, message) {
+    const text = String(message);
+    const hit = window.AF ? TOAST_GLYPHS.find(g => text.startsWith(g.raw)) : null;
+    if (!hit) { toast.appendChild(document.createTextNode(text)); return; }
+    const holder = document.createElement('span');
+    holder.innerHTML = AF.icon(hit.icon);
+    toast.appendChild(holder.firstChild);
+    toast.appendChild(document.createTextNode(text.slice(hit.raw.length).trim()));
+}
+
 function showToast(message, type = 'success', ms = 4000) {
     let wrap = document.getElementById('wrzkkToasts');
     if (!wrap) {
@@ -82,9 +107,9 @@ function showToast(message, type = 'success', ms = 4000) {
         document.body.appendChild(wrap);
     }
     const toast = document.createElement('div');
-    const bg = type === 'success' ? '#2ecc71' : (type === 'error' ? '#e74c3c' : '#f39c12');
-    toast.style.cssText = `background:${bg};color:white;padding:10px 18px;border-radius:25px;box-shadow:0 4px 14px rgba(0,0,0,0.25);font-size:0.9rem;max-width:320px;opacity:0;transition:opacity .25s;`;
-    toast.textContent = message;
+    toast.className = 'toast toast-' + type;
+    toast.style.cssText = `padding:11px 18px;border-radius:999px;font-size:0.9rem;max-width:340px;opacity:0;transition:opacity .25s;display:flex;align-items:center;gap:9px;font-weight:600;`;
+    fillToast(toast, message);
     wrap.appendChild(toast);
     requestAnimationFrame(() => { toast.style.opacity = '1'; });
     setTimeout(() => {
@@ -591,12 +616,12 @@ function renderManagerEmailsList() {
     tbody.innerHTML = managerList.map((m, idx) => {
         const isSuper = m.role === 'super_admin' || isSuperAdminEmail(m.email);
         const status = m.last_active
-            ? `✅ ${new Date(m.last_active).toLocaleString()}`
-            : '⏳ Ntabwo yinjiye';
+            ? '<svg class=af-ico aria-hidden=true><use href=#af-check></use></svg> ' + new Date(m.last_active).toLocaleString()
+            : '<svg class=af-ico aria-hidden=true><use href=#af-hourglass></use></svg> Ntabwo yinjiye';
         const active = m.is_active !== false;
         return `<tr>
             <td>${idx + 1}</td>
-            <td>${m.email} ${isSuper ? '👑' : ''}</td>
+            <td>${m.email} ${isSuper ? '<svg class=af-ico aria-hidden=true><use href=#af-crown></use></svg>' : ''}</td>
             <td>${isSuper ? '<strong>Super Admin</strong>' : 'Manager'}</td>
             <td style="font-size:0.85rem;color:#666;">
                 ${status}<br>
@@ -609,10 +634,10 @@ function renderManagerEmailsList() {
                     ? '<span style="color:#999;font-size:0.85rem;">Ntushobora kuyikuraho</span>'
                     : `
                         <button class="action-btn" style="background:#f39c12;" onclick="toggleManagerActive('${m.id}', ${!active})">
-                            <i>${active ? '⏸️' : '▶️'}</i> ${active ? 'Hagarika' : 'Ongera ukoreshe'}
+                            ${active ? '<svg class=af-ico aria-hidden=true><use href=#af-lock></use></svg>' : '<svg class=af-ico aria-hidden=true><use href=#af-unlock></use></svg>'} ${active ? 'Hagarika' : 'Ongera ukoreshe'}
                         </button>
                         <button class="action-btn delete" onclick="removeManagerEmail('${m.email}')">
-                            <i>🗑️</i> Kuraho
+                            <svg class=af-ico aria-hidden=true><use href=#af-trash></use></svg> Kuraho
                         </button>`
                 }
             </td>
@@ -672,11 +697,12 @@ function setGlobalFlyerStyle(style) {
     document.querySelectorAll('.style-option').forEach(opt => opt.classList.remove('active'));
     document.querySelector(`.style-option[data-style="${style}"]`)?.classList.add('active');
 
-    const styleNames = { classic: '📘 Classic', modern: '✨ Modern', elegant: '🌟 Elegant' };
+    const styleNames = { classic: 'Classic', modern: 'Modern', elegant: 'Elegant' };
+    const styleIcons = { classic: 'book', modern: 'sparkle', elegant: 'star' };
     const display = document.getElementById('currentStyleDisplay');
-    if (display) display.innerHTML = styleNames[style];
+    if (display) display.innerHTML = AF.icon(styleIcons[style] || 'book') + ' ' + (styleNames[style] || 'Classic');
 
-    alert(`✅ Imisusire yahinduwe! Uru rugero: ${styleNames[style]}`);
+    alert(`✅ Imisusire yahinduwe! Uru rugero: ${styleNames[style] || 'Classic'}`);
 }
 
 let applyStyleBusy = false;
@@ -693,7 +719,7 @@ async function applyStyleToAllFlyers() {
     if (btn) {
         btn.dataset.prevHtml = btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = `⏳ Birakora (0/${allFlyers.length}) ...`;
+        btn.innerHTML = `<svg class=af-ico aria-hidden=true><use href=#af-hourglass></use></svg> Birakora (0/${allFlyers.length}) ...`;
     }
 
     try {
@@ -707,7 +733,7 @@ async function applyStyleToAllFlyers() {
             const batch = allFlyers.slice(i, i + BATCH);
             const results = await Promise.allSettled(batch.map(f => updateFlyerInCloud(f)));
             success += results.filter(r => r.status === 'fulfilled' && r.value).length;
-            if (btn) btn.innerHTML = `⏳ Birakora (${Math.min(i + BATCH, allFlyers.length)}/${allFlyers.length}) ...`;
+            if (btn) btn.innerHTML = `<svg class=af-ico aria-hidden=true><use href=#af-hourglass></use></svg> Birakora (${Math.min(i + BATCH, allFlyers.length)}/${allFlyers.length}) ...`;
         }
 
         safeSetItem('wrzkk_all_flyers', JSON.stringify(allFlyers));
@@ -734,7 +760,7 @@ async function refreshAllData() {
     console.log('🔄 Refreshing all data from cloud...');
 
     const statusEl = document.getElementById('syncStatus');
-    if (statusEl) statusEl.innerHTML = '⏳ Iringanisha riri gukora...';
+    if (statusEl) statusEl.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-hourglass></use></svg> Iringanisha riri gukora...';
 
     users = JSON.parse(localStorage.getItem('wrzkk_users')) || [];
     messages = JSON.parse(localStorage.getItem('wrzkk_messages')) || [];
@@ -763,11 +789,11 @@ async function refreshAllData() {
         // Three different states, so "backend unreachable", "table empty" and
         // "RLS blocking the read" no longer all look like a stuck spinner.
         statusEl.innerHTML = !cloudOk
-            ? `⚠️ Cloud ntiyasubije — kopi yo hafi: ${allFlyers.length} Utuzingo.`
+            ? `<svg class=af-ico aria-hidden=true><use href=#af-warn></use></svg> Cloud ntiyasubije — kopi yo hafi: ${allFlyers.length} Utuzingo.`
             : (allFlyers.length
-                ? `✅ Byavuguruwe! ${allFlyers.length} Utuzingo.`
-                : '✅ Byavuguruwe! ⚠️ Cloud yagaragaje 0 — genzura RLS/env.');
-        setTimeout(() => { statusEl.innerHTML = '✅ Iringanisha rirakora'; }, 5000);
+                ? `<svg class=af-ico aria-hidden=true><use href=#af-check></use></svg> Byavuguruwe! ${allFlyers.length} Utuzingo.`
+                : '<svg class=af-ico aria-hidden=true><use href=#af-check></use></svg> Byavuguruwe! <svg class=af-ico aria-hidden=true><use href=#af-warn></use></svg> Cloud yagaragaje 0 — genzura RLS/env.');
+        setTimeout(() => { statusEl.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-check></use></svg> Iringanisha rirakora'; }, 5000);
     }
 }
 
@@ -782,8 +808,8 @@ function syncFlyersWithUsers() {
 
     const statusEl = document.getElementById('syncStatus');
     if (statusEl) {
-        statusEl.innerHTML = `✅ Iringanisha ryakozwe! Utuzingo ${allFlyers.length}`;
-        setTimeout(() => { statusEl.innerHTML = '✅ Iringanisha rirakora'; }, 3000);
+        statusEl.innerHTML = `<svg class=af-ico aria-hidden=true><use href=#af-check></use></svg> Iringanisha ryakozwe! Utuzingo ${allFlyers.length}`;
+        setTimeout(() => { statusEl.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-check></use></svg> Iringanisha rirakora'; }, 3000);
     }
 }
 
@@ -860,9 +886,10 @@ Ongeza uyu manager muri table "managers" (email, password, role, is_active = tru
     document.getElementById('loginSection').style.display = 'none';
     document.getElementById('dashboardSection').style.display = 'block';
 
-    const styleNames = { classic: '📘 Classic', modern: '✨ Modern', elegant: '🌟 Elegant' };
+    const styleNames = { classic: 'Classic', modern: 'Modern', elegant: 'Elegant' };
+    const styleIcons = { classic: 'book', modern: 'sparkle', elegant: 'star' };
     const display = document.getElementById('currentStyleDisplay');
-    if (display) display.innerHTML = styleNames[globalFlyerStyle] || 'Classic';
+    if (display) display.innerHTML = AF.icon(styleIcons[globalFlyerStyle] || 'book') + ' ' + (styleNames[globalFlyerStyle] || 'Classic');
     document.querySelector(`.style-option[data-style="${globalFlyerStyle}"]`)?.classList.add('active');
 
     refreshAllData();
@@ -951,7 +978,7 @@ function loadUsersTable(filter = '') {
 
     tbody.innerHTML = filteredUsers.map(user => {
         const userFlyers = allFlyers.filter(f => f.userId === user.id);
-        const roleLabel = user.role === 'manager' ? '👑 Manager' : user.role === 'registered' ? '📧 Yanditse' : '🕶️ Ingaruki';
+        const roleLabel = user.role === 'manager' ? '<svg class=af-ico aria-hidden=true><use href=#af-crown></use></svg> Manager' : user.role === 'registered' ? '<svg class=af-ico aria-hidden=true><use href=#af-mail></use></svg> Yanditse' : '<svg class=af-ico aria-hidden=true><use href=#af-mask></use></svg> Ingaruki';
         return `<tr>
             <td>${user.id ? user.id.substring(0, 8) : 'N/A'}...</td>
             <td><span class="user-badge ${user.role || 'anonymous'}">${roleLabel}</span></td>
@@ -960,9 +987,9 @@ function loadUsersTable(filter = '') {
             <td>${user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}</td>
             <td>${user.lastActive ? new Date(user.lastActive).toLocaleString() : 'N/A'}</td>
             <td>
-                <button class="action-btn view" onclick="viewUserFlyers('${user.id}')"><i>👁️</i></button>
-                <button class="action-btn message" onclick="openMessageModal('${user.id}')"><i>💬</i></button>
-                ${user.role !== 'manager' ? `<button class="action-btn delete" onclick="deleteUser('${user.id}')"><i>🗑️</i></button>` : ''}
+                <button class="action-btn view" onclick="viewUserFlyers('${user.id}')"><svg class=af-ico aria-hidden=true><use href=#af-eye></use></svg></button>
+                <button class="action-btn message" onclick="openMessageModal('${user.id}')"><svg class=af-ico aria-hidden=true><use href=#af-drum></use></svg></button>
+                ${user.role !== 'manager' ? `<button class="action-btn delete" onclick="deleteUser('${user.id}')"><svg class=af-ico aria-hidden=true><use href=#af-trash></use></svg></button>` : ''}
             </td>
         </tr>`;
     }).join('');
@@ -974,7 +1001,7 @@ function viewUserFlyers(userId) {
     let msg = `📄 Utuzingo ya ${user?.email || 'Ingaruki'}:\n\n`;
     if (userFlyers.length === 0) msg += 'Nta tuzingo yanditse.';
     else userFlyers.forEach((flyer, i) => {
-        msg += `${i+1}. ${flyer.title} (${new Date(flyer.createdAt).toLocaleDateString()})\n   ❤️ ${flyer.likes || 0} | 💬 ${flyer.comments?.length || 0}\n`;
+        msg += `${i+1}. ${flyer.title} (${new Date(flyer.createdAt).toLocaleDateString()})\n   ❤️ ${flyer.likes || 0} | <svg class=af-ico aria-hidden=true><use href=#af-drum></use></svg> ${flyer.comments?.length || 0}\n`;
     });
     alert(msg);
 }
@@ -996,7 +1023,7 @@ function loadFlyersGrid(filter = 'all', search = '') {
         (f.description && f.description.toLowerCase().includes(search.toLowerCase()))
     );
 
-    if (filteredFlyers.length === 0) { grid.innerHTML = '<div class="no-results">📄 Nta maflyer abonetse</div>'; return; }
+    if (filteredFlyers.length === 0) { grid.innerHTML = '<div class="no-results"><svg class=af-ico aria-hidden=true><use href=#af-file></use></svg> Nta maflyer abonetse</div>'; return; }
 
     grid.innerHTML = filteredFlyers.map(flyer => {
         const user = users.find(u => u.id === flyer.userId);
@@ -1005,22 +1032,22 @@ function loadFlyersGrid(filter = 'all', search = '') {
         const styleClass = flyer.style ? `flyer-style-${flyer.style}` : 'flyer-style-classic';
 
         return `<div class="flyer-manager-card ${flyer.reported ? 'reported' : ''} ${flyer.status === 'pending' ? 'pending' : ''} ${styleClass}">
-            <div class="user-info"><span><span class="user-badge ${userType}">${userType === 'registered' ? '📧' : '🕶️'}</span> ${userName}</span><span>${flyer.createdAt ? new Date(flyer.createdAt).toLocaleDateString() : 'N/A'}</span></div>
+            <div class="user-info"><span><span class="user-badge ${userType}">${userType === 'registered' ? '<svg class=af-ico aria-hidden=true><use href=#af-mail></use></svg>' : '<svg class=af-ico aria-hidden=true><use href=#af-mask></use></svg>'}</span> ${userName}</span><span>${flyer.createdAt ? new Date(flyer.createdAt).toLocaleDateString() : 'N/A'}</span></div>
             <h4>${flyer.title || 'Nta mutwe'}</h4>
             <p>${flyer.previewDescription ? flyer.previewDescription.substring(0, 100) + '...' : (flyer.description ? flyer.description.substring(0, 100) + '...' : 'Nta bisobanuro')}</p>
             <div style="font-size: 0.85rem; color: #666; margin: 10px 0;">
-                <span>❤️ ${flyer.likes || 0}</span>
-                <span style="margin-left: 10px;">✅ ${flyer.knew || 0}</span>
-                <span style="margin-left: 10px;">❓ ${flyer.didntKnow || 0}</span>
-                <span style="margin-left: 10px;">💬 ${flyer.comments?.length || 0}</span>
-                <span style="margin-left: 10px;">🎨 ${flyer.style || 'classic'}</span>
+                <span><svg class=af-ico aria-hidden=true><use href=#af-heart></use></svg> ${flyer.likes || 0}</span>
+                <span style="margin-left: 10px;"><svg class=af-ico aria-hidden=true><use href=#af-check></use></svg> ${flyer.knew || 0}</span>
+                <span style="margin-left: 10px;"><svg class=af-ico aria-hidden=true><use href=#af-help></use></svg> ${flyer.didntKnow || 0}</span>
+                <span style="margin-left: 10px;"><svg class=af-ico aria-hidden=true><use href=#af-drum></use></svg> ${flyer.comments?.length || 0}</span>
+                <span style="margin-left: 10px;"><svg class=af-ico aria-hidden=true><use href=#af-palette></use></svg> ${flyer.style || 'classic'}</span>
             </div>
             <div class="flyer-actions">
-                <button class="action-btn view" onclick="previewFlyer('${flyer.id}')"><i>👁️</i> Reba</button>
-                <button class="action-btn edit" onclick="openEditFlyerModal('${flyer.id}')" style="background:#f39c12;"><i>✏️</i> Hindura</button>
-                <button class="action-btn message" onclick="openMessageModal('${flyer.userId}', '${flyer.id}')"><i>💬</i> Ubutumwa</button>
-                ${flyer.status === 'pending' ? `<button class="action-btn" style="background:#2ecc71;" onclick="approveFlyer('${flyer.id}', event)"><i>✅</i> Emeza</button>` : ''}
-                <button class="action-btn delete" onclick="deleteFlyer('${flyer.id}', event)"><i>🗑️</i> Siba</button>
+                <button class="action-btn view" onclick="previewFlyer('${flyer.id}')"><svg class=af-ico aria-hidden=true><use href=#af-eye></use></svg> Reba</button>
+                <button class="action-btn edit" onclick="openEditFlyerModal('${flyer.id}')" style="background:#f39c12;"><svg class=af-ico aria-hidden=true><use href=#af-pen></use></svg> Hindura</button>
+                <button class="action-btn message" onclick="openMessageModal('${flyer.userId}', '${flyer.id}')"><svg class=af-ico aria-hidden=true><use href=#af-drum></use></svg> Ubutumwa</button>
+                ${flyer.status === 'pending' ? `<button class="action-btn" style="background:#2ecc71;" onclick="approveFlyer('${flyer.id}', event)"><svg class=af-ico aria-hidden=true><use href=#af-check></use></svg> Emeza</button>` : ''}
+                <button class="action-btn delete" onclick="deleteFlyer('${flyer.id}', event)"><svg class=af-ico aria-hidden=true><use href=#af-trash></use></svg> Siba</button>
             </div>
         </div>`;
     }).join('');
@@ -1030,14 +1057,14 @@ function previewFlyer(flyerId) {
     const flyer = allFlyers.find(f => f.id === flyerId);
     const user = users.find(u => u.id === flyer?.userId);
     if (!flyer) { alert('Flyer ntibonetse!'); return; }
-    alert(`📌 ${flyer.title}\n👤 ${user?.email || 'Ingaruki'}\n📅 ${flyer.date || 'Tariki izwi'}\n📍 ${flyer.region || 'Ntaho'}\n🎨 Imisusire: ${flyer.style || 'classic'}\n\n📖 ${flyer.fullDescription || flyer.previewDescription}\n\n❤️ ${flyer.likes || 0} | ✅ ${flyer.knew || 0} | ❓ ${flyer.didntKnow || 0} | 💬 ${flyer.comments?.length || 0}`);
+    alert(`📌 ${flyer.title}\n👤 ${user?.email || 'Ingaruki'}\n📅 ${flyer.date || 'Tariki izwi'}\n📍 ${flyer.region || 'Ntaho'}\n🎨 Imisusire: ${flyer.style || 'classic'}\n\n📖 ${flyer.fullDescription || flyer.previewDescription}\n\n❤️ ${flyer.likes || 0} | <svg class=af-ico aria-hidden=true><use href=#af-check></use></svg> ${flyer.knew || 0} | <svg class=af-ico aria-hidden=true><use href=#af-help></use></svg> ${flyer.didntKnow || 0} | <svg class=af-ico aria-hidden=true><use href=#af-drum></use></svg> ${flyer.comments?.length || 0}`);
 }
 
 async function approveFlyer(flyerId, evt) {
     const flyer = allFlyers.find(f => String(f.id) === String(flyerId));
     if (!flyer) return;
     const btn = (evt && evt.currentTarget) || document.querySelector(`[data-approve-id="${flyerId}"]`);
-    if (btn) { btn.disabled = true; btn.dataset.prevHtml = btn.innerHTML; btn.innerHTML = '⏳ Emeza ...'; }
+    if (btn) { btn.disabled = true; btn.dataset.prevHtml = btn.innerHTML; btn.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-hourglass></use></svg> Emeza ...'; }
     try {
         flyer.status = 'approved';
         const ok = await updateFlyerInCloud(flyer);
@@ -1053,7 +1080,7 @@ async function approveFlyer(flyerId, evt) {
 async function deleteFlyer(flyerId, evt) {
     if (!confirm('Wibyare ko ushaka gusiba iri flyer?')) return;
     const btn = (evt && evt.currentTarget) || document.querySelector(`[data-delete-id="${flyerId}"]`);
-    if (btn) { btn.disabled = true; btn.dataset.prevHtml = btn.innerHTML; btn.innerHTML = '⏳ Birasiba ...'; }
+    if (btn) { btn.disabled = true; btn.dataset.prevHtml = btn.innerHTML; btn.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-hourglass></use></svg> Birasiba ...'; }
     try {
         const ok = await deleteFlyerFromCloud(flyerId);   // timeout-guarded, always resolves
         if (!ok) { showToast('⚠️ Ntibyakunze gusiba kuri seriveri', 'error'); return; }
@@ -1084,7 +1111,7 @@ function deleteUser(userId) {
 function loadMessages() {
     const container = document.getElementById('messagesContainer');
     if (!container) return;
-    if (messages.length === 0) { container.innerHTML = '<div class="no-results">💬 Nta ubutumwa</div>'; return; }
+    if (messages.length === 0) { container.innerHTML = '<div class="no-results"><svg class=af-ico aria-hidden=true><use href=#af-drum></use></svg> Nta ubutumwa</div>'; return; }
 
     container.innerHTML = messages.map(msg => {
         const user = users.find(u => u.id === msg.userId);
@@ -1093,7 +1120,7 @@ function loadMessages() {
             <div class="message-header"><span class="message-sender">Kuri: ${user?.email || 'Umukoresha'}</span><span class="message-date">${msg.sentAt ? new Date(msg.sentAt).toLocaleString() : 'N/A'}</span></div>
             <div class="message-flyer">Icyerekeye: ${flyer?.title || 'Flyer yasibwe'}</div>
             <div class="message-content">${msg.content}</div>
-            <div class="message-actions"><button class="action-btn view" onclick="markMessageRead('${msg.id}')">✓ Meka nk'usomwe</button><button class="action-btn delete" onclick="deleteMessage('${msg.id}')">🗑️ Siba</button></div>
+            <div class="message-actions"><button class="action-btn view" onclick="markMessageRead('${msg.id}')"><svg class=af-ico aria-hidden=true><use href=#af-check></use></svg> Meka nk'usomwe</button><button class="action-btn delete" onclick="deleteMessage('${msg.id}')"><svg class=af-ico aria-hidden=true><use href=#af-trash></use></svg> Siba</button></div>
         </div>`;
     }).join('');
 }
@@ -1173,7 +1200,7 @@ async function saveFlyerChanges() {
         saveBtn.dataset.prevHtml = saveBtn.innerHTML;
         saveBtn.disabled = true;
         cancelBtn && (cancelBtn.disabled = true);
-        saveBtn.innerHTML = '⏳ Irabika ...';
+        saveBtn.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-hourglass></use></svg> Irabika ...';
     }
 
     try {
@@ -1213,7 +1240,7 @@ async function saveFlyerChanges() {
         if (saveBtn) {
             saveBtn.disabled = false;
             cancelBtn && (cancelBtn.disabled = false);
-            saveBtn.innerHTML = saveBtn.dataset.prevHtml || '💾 Bikana n\'ibihinduwe';
+            saveBtn.innerHTML = saveBtn.dataset.prevHtml || '<svg class=af-ico aria-hidden=true><use href=#af-save></use></svg> Bikana n\'ibihinduwe';
         }
         window._flyerSaveBusy = false;
     }
@@ -1326,7 +1353,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('loginSection').style.display = 'block';
         document.getElementById('dashboardSection').style.display = 'none';
         const statusEl = document.getElementById('syncStatus');
-        if (statusEl) statusEl.innerHTML = '⚠️ Iringanisha ryahagaze — kanda "Vugurura"';
+        if (statusEl) statusEl.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-warn></use></svg> Iringanisha ryahagaze — kanda "Vugurura"';
     }
     // Start real-time sync
     startFlyerRealtime();

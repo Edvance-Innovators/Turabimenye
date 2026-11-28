@@ -7,7 +7,7 @@
 const PL_LIVES = [
     {
         key: 'priest',
-        emoji: '🏛️',
+        icon: 'hut',
         era: 'Misiri ya Kera',
         yearLabel: '~3000–30 M.Y.',
         title: 'Umutambyi / Farawo',
@@ -18,7 +18,7 @@ const PL_LIVES = [
     },
     {
         key: 'knight',
-        emoji: '⚔️',
+        icon: 'shield',
         era: 'Ikinyejana cya 12',
         yearLabel: '~1100–1400 M.Y.',
         title: 'Umurwanyi w’icyubahiro / Umukorikori',
@@ -29,7 +29,7 @@ const PL_LIVES = [
     },
     {
         key: 'warrior',
-        emoji: '🛡️',
+        icon: 'shield',
         era: 'Viking',
         yearLabel: '~793–1066 M.Y.',
         title: 'Intwari / Umushakashatsi',
@@ -40,8 +40,8 @@ const PL_LIVES = [
     },
     {
         key: 'diplomat',
-        emoji: '📜',
-        era: 'Igihe cy' Aziya',
+        icon: 'scroll',
+        era: 'Igihe cy’Aziya',
         yearLabel: '~600–1600 M.Y.',
         title: 'Umunyamahoro / Umufilozofe',
         desc: 'Ubwumvikane, ubwenge, n’ubuyobozi buhanganye.',
@@ -51,7 +51,7 @@ const PL_LIVES = [
     },
     {
         key: 'healer',
-        emoji: '🌿',
+        icon: 'tree',
         era: 'Umuryango wa kera',
         yearLabel: '~10,000–3000 M.Y.',
         title: 'Umuvuzi / Umushaman',
@@ -62,7 +62,7 @@ const PL_LIVES = [
     },
     {
         key: 'inventor',
-        emoji: '⚙️',
+        icon: 'gear',
         era: 'Igihe cya Victorian',
         yearLabel: '~1837–1901 M.Y.',
         title: 'Umuhanga / Umuvuguruzi',
@@ -73,7 +73,7 @@ const PL_LIVES = [
     },
     {
         key: 'visionary',
-        emoji: '🚀',
+        icon: 'rocket',
         era: 'Ejo hazaza',
         yearLabel: '~2150–2400 N.Y.',
         title: 'Uwihariye / Umuvumbuzi',
@@ -84,7 +84,7 @@ const PL_LIVES = [
     },
     {
         key: 'artist',
-        emoji: '🎨',
+        icon: 'palette',
         era: 'Renaissance',
         yearLabel: '~1400–1600 M.Y.',
         title: 'Umuhanzi / Umuhanga mu by’ubwenge',
@@ -96,7 +96,7 @@ const PL_LIVES = [
     {
         // ===== 9th life: Atlantean =====
         key: 'atlantean',
-        emoji: '🌊',
+        icon: 'wave',
         era: 'Atlantis ya Kera',
         yearLabel: '~9600 M.Y. (cyangwa mbere)',
         title: 'Atlantisi',
@@ -242,7 +242,7 @@ function renderLivesGrid() {
     if (!grid) return;
     grid.innerHTML = PL_LIVES.map(l => `
         <div class="pl-life-card pl-life-card--${l.key}">
-            <span class="pl-life-emoji">${l.emoji}</span>
+            <span class="pl-life-emoji">${AF.icon(l.icon)}</span>
             <h3>${l.title}</h3>
             <div class="pl-life-era">${l.era}</div>
             <div class="pl-life-year">${l.yearLabel}</div>
@@ -419,7 +419,7 @@ function showResult() {
     const winner = PL_LIVES.find(l => l.key === winnerKey);
 
     // Fill result card
-    document.getElementById('plResEmoji').textContent = winner.emoji;
+    document.getElementById('plResEmoji').innerHTML = AF.icon(winner.icon);
     document.getElementById('plResEra').textContent = `${winner.era} · ${winner.yearLabel}`;
     document.getElementById('plResTitle').textContent = winner.title;
     document.getElementById('plResSub').textContent = winner.desc;
@@ -436,7 +436,7 @@ function showResult() {
         const shortLabel = l.title.split(' / ')[0].split(' ').slice(0, 2).join(' ');
         return `
             <div class="pl-bar-row">
-                <span class="pl-bar-label">${l.emoji} ${shortLabel}</span>
+                <span class="pl-bar-label">${AF.icon(l.icon)} ${shortLabel}</span>
                 <div class="pl-bar-track"><div class="pl-bar-fill" style="width:${pct}%"></div></div>
                 <span class="pl-bar-value">${pct}%</span>
             </div>
@@ -476,7 +476,7 @@ function savePastLifeResult() {
         target: winner.title,
         systems: { era: winner.era, year: winner.yearLabel, key: winner.key },
         names: [plState.fullName],
-        note: `${winner.emoji} ${winner.title} · ${winner.era} · ${winner.yearLabel}`
+        note: `${winner.title} · ${winner.era} · ${winner.yearLabel}`
     });
     alert(ok ? '✅ Ibisubizo byabitswe mu konti yawe.' : 'ℹ️ Ibi byari byabitswe.');
 }

@@ -297,7 +297,7 @@
     <div class="app-container">
         <div class="shared-wrap" id="sharedWrap">
             <div class="shared-header">
-                <h1>📖 Dusangire iyi nkuru</h1>
+                <h1><svg class="af-ico" aria-hidden="true"><use href="#af-book"></use></svg> Dusangire iyi nkuru</h1>
                 <p id="sharedSubtitle">Turashakisha inkuru...</p>
             </div>
             <div id="sharedFlyerContainer"></div>
@@ -316,6 +316,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="ui-icons.js"></script>
     <script>
         // ==================== SHARED FLYER PAGE LOGIC ====================
         const SUPABASE_URL = 'https://yfqmkbzvsxikopbysrep.supabase.co';
@@ -336,8 +337,8 @@
             'cosmic': 'Ikirere', 'worldwide': 'Isi Yose'
         };
         const CONTINENT_ICONS = {
-            'africa':'🌍','asia':'🌏','europe':'🌍','north-america':'🌎',
-            'south-america':'🌎','cosmic':'🚀','worldwide':'🌐'
+            'africa':'<svg class=af-ico aria-hidden=true><use href=#af-africa></use></svg>','asia':'<svg class=af-ico aria-hidden=true><use href=#af-globe></use></svg>','europe':'<svg class=af-ico aria-hidden=true><use href=#af-globe></use></svg>','north-america':'<svg class=af-ico aria-hidden=true><use href=#af-globe></use></svg>',
+            'south-america':'<svg class=af-ico aria-hidden=true><use href=#af-globe></use></svg>','cosmic':'<svg class=af-ico aria-hidden=true><use href=#af-rocket></use></svg>','worldwide':'<svg class=af-ico aria-hidden=true><use href=#af-globe></use></svg>'
         };
 
         let currentFlyer = null;
@@ -371,7 +372,7 @@
             const styleClass = `flyer-style-${flyer.style || 'classic'}`;
             const continent = flyer.continent || 'worldwide';
             const continentLabel = CONTINENT_NAMES[continent] || continent;
-            const continentIcon = CONTINENT_ICONS[continent] || '🌍';
+            const continentIcon = CONTINENT_ICONS[continent] || '<svg class=af-ico aria-hidden=true><use href=#af-africa></use></svg>';
             const imageUrl = flyer.image || 'https://images.unsplash.com/photo-1544027993-37dbfe44362b?w=800';
 
             const liked = sessionInteractions.liked.has(id);
@@ -392,7 +393,7 @@
                             ${escapeHtml(flyer.title || 'Nta mutwe')}
                         </h3>
                         <div class="flyer-description-full">${escapeHtml(flyer.full_description || flyer.fullDescription || flyer.preview_description || '')}</div>
-                        <div class="flyer-metadata"><span>📅 ${escapeHtml(flyer.date || 'Tariki izwi')}</span></div>
+                        <div class="flyer-metadata"><span><svg class="af-ico" aria-hidden="true"><use href="#af-calendar"></use></svg> ${escapeHtml(flyer.date || 'Tariki izwi')}</span></div>
 
                         <div class="interaction-bar">
                             <button class="interaction-btn ${liked ? 'liked' : ''}" id="btn-like" ${liked ? 'disabled' : ''}>
@@ -680,7 +681,7 @@ async function submitSharedComment(event) {
         function renderError(msg) {
             document.getElementById('sharedFlyerContainer').innerHTML = `
                 <div class="shared-error">
-                    <h2>😕 Ntibyakunze</h2>
+                    <h2><svg class="af-ico" aria-hidden="true"><use href="#af-help"></use></svg> Ntibyakunze</h2>
                     <p>${escapeHtml(msg)}</p>
                 </div>
             `;
@@ -712,7 +713,7 @@ async function submitSharedComment(event) {
                 const btn = event?.currentTarget;
                 if (btn) {
                     const original = btn.innerHTML;
-                    btn.innerHTML = '✅ Byakopiwe!';
+                    btn.innerHTML = '<svg class=af-ico aria-hidden=true><use href=#af-check></use></svg> Byakopiwe!';
                     setTimeout(() => { btn.innerHTML = original; }, 1800);
                 }
             } catch (err) {

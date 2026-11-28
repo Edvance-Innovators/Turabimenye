@@ -122,11 +122,12 @@
             border: 1px solid rgba(118, 75, 162, 0.35);
             pointer-events: none;
         }
-        .quote-roll-arrow--prev::before { content: '◀'; }
-        .quote-roll-arrow--next::before { content: '▶'; }
+        /* the arrows are vector icons now: horizontal below 1100px, vertical above */
+        .quote-roll-arrow .af-ico { width: 20px; height: 20px; }
+        .quote-roll-arrow .arrow-v { display: none; }
         @media (min-width: 1100px) {
-            .quote-roll-arrow--prev::before { content: '▲'; }
-            .quote-roll-arrow--next::before { content: '▼'; }
+            .quote-roll-arrow .arrow-h { display: none; }
+            .quote-roll-arrow .arrow-v { display: inline-block; }
         }
 
         .quote-roll-arrows {
@@ -353,9 +354,60 @@
             text-align: center;
         }
 
+        /* the Kinyarwanda rendering sits directly under the English line, black and bold */
+        .flyer__quote-rw {
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+            color: #000000;
+            font-weight: 800;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            text-align: center;
+            margin: 0;
+            padding: 0 4px 6px;
+        }
+        .flyer__quote-rw[hidden] { display: none; }
+        .flyer__quote-rw.is-pending {
+            color: #6b5a35;
+            font-weight: 600;
+            font-style: italic;
+        }
+
+        /* the option that asks for that rendering */
+        .quote-trans-btn {
+            display: flex;
+            width: fit-content;
+            align-items: center;
+            gap: 6px;
+            margin: 4px auto 0;
+            padding: 6px 14px;
+            border: 1px solid rgba(90, 67, 24, 0.38);
+            border-radius: 999px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(240,228,196,0.72) 100%);
+            color: #3b2f1a;
+            font-family: inherit;
+            font-size: 0.66rem;
+            font-weight: 700;
+            line-height: 1.2;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(59, 47, 26, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+            transition: transform .15s ease, box-shadow .2s ease;
+        }
+        .quote-trans-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(59, 47, 26, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.8); }
+        .quote-trans-btn:active { transform: translateY(1px); }
+        .quote-trans-btn .af-ico { width: 15px; height: 15px; --af-2: #C8820A; }
+
         .flyer--loading .flyer__quote {
             opacity: 0.55;
             font-style: normal;
+        }
+
+        /* on a small screen the roll is lifted out of the grid and put straight
+           above the Ikora-nkuru / Ibyakusanyijwe / Numerology button group */
+        @media (max-width: 1099px) {
+            .app-container > .quote-roll {
+                margin: 0 0 16px;
+                padding: 8px 6px 10px;
+            }
         }
 
         @media (min-width: 1100px) {
@@ -826,6 +878,7 @@
 <body>
     <div class="app-container">
         <header class="site-brand">
+            <canvas id="historyDial" class="history-dial" aria-hidden="true"></canvas>
             <div class="site-logo" id="siteLogo" aria-hidden="true">
                 <img src="logo.png" alt="TURABIMENYE logo">
             </div>
@@ -838,18 +891,25 @@
                             <span class="loading-spinner"></span> Itegura...
                         </div>
                         <div class="proverb-actions">
-                            <button type="button" class="proverb-lang-btn" onclick="toggleProverbTranslations(event)">🌍 Soma mu zindi ndimi</button>
-                            <button type="button" class="proverb-refresh" onclick="refreshProverb(event)" title="Shaka undi mugani">🔄</button>
+                            <button type="button" class="proverb-lang-btn" onclick="toggleProverbTranslations(event)"><svg class="af-ico" aria-hidden="true"><use href="#af-africa"></use></svg> Soma mu zindi ndimi</button>
+                            <button type="button" class="proverb-refresh" onclick="refreshProverb(event)" title="Shaka undi mugani"><svg class="af-ico" aria-hidden="true"><use href="#af-refresh"></use></svg></button>
                         </div>
                     </div>
+                </div>
+                <div class="history-dial-hint" id="historyDialHint" role="button" tabindex="0"
+                    title="Fungura inkuru y'amateka y'uyu munsi">
+                    <svg class="af-ico" aria-hidden="true"><use href="#af-dial"></use></svg> Kanda ku itariki ry'uruzinge ubone inkuru y'amateka ya Afurika
                 </div>
             </div>
         </header>
 
+        <!-- Hover readout for the history dial -->
+        <div id="historyDialTip" class="history-dial-tip" role="status" aria-live="polite"></div>
+
         <!-- Proverb translations popup -->
         <div id="proverbTransOverlay" class="proverb-trans-overlay" style="display: none;" onclick="hideProverbTranslations(event)">
             <div class="proverb-trans-modal" onclick="event.stopPropagation()">
-                <button type="button" class="proverb-trans-close" onclick="hideProverbTranslations(event)" aria-label="Gufunga">&times;</button>
+                <button type="button" class="proverb-trans-close" onclick="hideProverbTranslations(event)" aria-label="Gufunga"><svg class="af-ico" aria-hidden="true"><use href="#af-close"></use></svg></button>
                 <div id="proverbTranslations"></div>
             </div>
         </div>
@@ -857,27 +917,27 @@
         <!-- Login Modal (starts hidden) -->
         <div id="loginModal" class="login-modal-overlay" style="display: none;">
             <div class="login-modal">
-                <button class="close-btn" onclick="hideLoginModal()">&times;</button>
+                <button class="close-btn" onclick="hideLoginModal()" aria-label="Gufunga"><svg class="af-ico" aria-hidden="true"><use href="#af-close"></use></svg></button>
 
-                <h2 id="modalTitle"><i>🔐</i> Injira</h2>
+                <h2 id="modalTitle"><svg class="af-ico" aria-hidden="true"><use href="#af-lock"></use></svg> Injira</h2>
 
                 <div id="loginForm">
                     <div class="form-group">
-                        <label><i>📧</i> Imeyili</label>
+                        <label><svg class="af-ico" aria-hidden="true"><use href="#af-mail"></use></svg> Imeyili</label>
                         <input type="email" id="loginEmail" placeholder="andika imeyili yawe">
                     </div>
                     <div class="form-group">
-                        <label><i>🔑</i> Ijambo ry'ibanga</label>
+                        <label><svg class="af-ico" aria-hidden="true"><use href="#af-key"></use></svg> Ijambo ry'ibanga</label>
                         <input type="password" id="loginPassword" placeholder="••••••••">
                     </div>
                     <button class="login-btn" onclick="handleLogin()">
-                        <i>🔓</i> Injira
+                        <svg class="af-ico" aria-hidden="true"><use href="#af-unlock"></use></svg> Injira
                     </button>
 
                     <div class="divider"><span>cyangwa</span></div>
 
                     <button class="anonymous-btn" onclick="continueAsAnonymous()">
-                        <i>🕶️</i> Komeza nk'umwihitira
+                        <svg class="af-ico" aria-hidden="true"><use href="#af-mask"></use></svg> Komeza nk'umwihitira
                     </button>
 
                     <p class="toggle-form">
@@ -888,25 +948,25 @@
 
                 <div id="registerForm" style="display: none;">
                     <div class="form-group">
-                        <label><i>👤</i> Izina</label>
+                        <label><svg class="af-ico" aria-hidden="true"><use href="#af-user"></use></svg> Izina</label>
                         <input type="text" id="regName" placeholder="andika izina ryawe">
                     </div>
                     <div class="form-group">
-                        <label><i>📧</i> Imeyili</label>
+                        <label><svg class="af-ico" aria-hidden="true"><use href="#af-mail"></use></svg> Imeyili</label>
                         <input type="email" id="regEmail" placeholder="andika imeyili yawe">
                     </div>
                     <div class="form-group">
-                        <label><i>🔑</i> Ijambo ry'ibanga</label>
+                        <label><svg class="af-ico" aria-hidden="true"><use href="#af-key"></use></svg> Ijambo ry'ibanga</label>
                         <input type="password" id="regPassword" placeholder="hanga ijambo ry'ibanga">
                     </div>
                     <button class="login-btn" onclick="handleRegister()">
-                        <i>📝</i> Iyandikishe
+                        <svg class="af-ico" aria-hidden="true"><use href="#af-pen"></use></svg> Iyandikishe
                     </button>
 
                     <div class="divider"><span>cyangwa</span></div>
 
                     <button class="anonymous-btn" onclick="continueAsAnonymous()">
-                        <i>🕶️</i> Komeza nk'umwihitira
+                        <svg class="af-ico" aria-hidden="true"><use href="#af-mask"></use></svg> Komeza nk'umwihitira
                     </button>
 
                     <p class="toggle-form">
@@ -920,17 +980,17 @@
         <!-- Navigation Tabs -->
         <div class="nav-tabs">
             <button class="nav-tab active" onclick="showTab('generator')" id="tabGenerator">
-                <i>🔍</i> Ikora-nkuru
+                <svg class="af-ico" aria-hidden="true"><use href="#af-search"></use></svg> Ikora-nkuru
             </button>
             <button class="nav-tab" onclick="showTab('collection')" id="tabCollection">
-                <i>📚</i> Ibyakusanyijwe
+                <svg class="af-ico" aria-hidden="true"><use href="#af-pots"></use></svg> Ibyakusanyijwe
                 <span class="count-badge" id="collectionCount">0</span>
             </button>
             <a class="nav-tab nav-tab-link" href="numerology.html" id="tabNumerology">
-                <i>🔢</i> Ibarurizo (Numerology)
+                <svg class="af-ico" aria-hidden="true"><use href="#af-medallion"></use></svg> Ibarurizo (Numerology)
             </a>
             <a class="nav-tab nav-tab-link" href="past-lives.html" id="tabPastLives">
-                <i>✨</i> Ishakishe mu bindi bihe
+                <svg class="af-ico" aria-hidden="true"><use href="#af-sparkle"></use></svg> Ishakishe mu bindi bihe
             </a>
     
         </div>
@@ -941,17 +1001,17 @@
         <div id="generatorTab">
             <div class="file-upload-section">
                 <label for="fileInput" class="file-upload-label">
-                    <i>📂</i> Inkuru yanditse (.txt)
+                    <svg class="af-ico" aria-hidden="true"><use href="#af-folder"></use></svg> Inkuru yanditse (.txt)
                 </label>
                 <input type="file" id="fileInput" accept=".txt" onchange="handleFileUpload(event)">
                 <div class="file-info" id="fileInfo">
-                    <i>ℹ️</i> Nta dosiye yatoranyijwe
+                    <svg class="af-ico" aria-hidden="true"><use href="#af-info"></use></svg> Nta dosiye yatoranyijwe
                 </div>
             </div>
 
             <div class="parser-section">
                 <div class="parser-title">
-                    <i>📖</i>
+                    <svg class="af-ico" aria-hidden="true"><use href="#af-book"></use></svg>
                     <span>Andika Inkuru (Indimi z'amahanga zihindurwa mu Kinyarwanda)</span>
                 </div>
 
@@ -964,14 +1024,14 @@ Urugero:
 
                 <div class="extraction-options">
                     <button class="extract-btn" onclick="extractStories()" id="extractBtn">
-                        <i>🔍</i> Gukora no Guhindura Inkuru
+                        <svg class="af-ico" aria-hidden="true"><use href="#af-search"></use></svg> Gukora no Guhindura Inkuru
                     </button>
                 </div>
 
                 <div id="storyPreview" class="story-preview" style="display: none;"></div>
 
                 <div class="format-example">
-                    <strong>📋 Urugero rw'Imiterere ya Dosiye .txt:</strong><br>
+                    <strong><svg class="af-ico" aria-hidden="true"><use href="#af-list"></use></svg> Urugero rw'Imiterere ya Dosiye .txt:</strong><br>
                     ---<br>
                     title: Ndabaga - Umukobwa w'intwari<br>
                     description: Umukobwa w'intwari wagiye ku rugamba<br>
@@ -991,53 +1051,53 @@ Urugero:
         <!-- Collection Tab — no quote-roll here, only flyers -->
         <div id="collectionTab" style="display: none;">
             <div class="controls">
-                <div class="search-box">
+                <div class="search-box"><svg class="af-ico search-ico" aria-hidden="true"><use href="#af-search"></use></svg>
                     <input type="text" id="searchInput" placeholder="Shakisha utuzingo...">
                 </div>
 
                 <div class="filter-section">
                     <div class="filter-dropdown">
                         <button class="filter-dropdown-btn" id="continentFilterBtn">
-                            <span><i>🌍</i> <span id="selectedContinent">Imigabane Yose</span></span>
-                            <i>▼</i>
+                            <span><svg class="af-ico" aria-hidden="true"><use href="#af-africa"></use></svg> <span id="selectedContinent">Imigabane Yose</span></span>
+                            <svg class="af-ico" aria-hidden="true"><use href="#af-chev-down"></use></svg>
                         </button>
                         <div class="filter-dropdown-content">
-                            <div class="filter-option active" data-continent="all" onclick="filterByContinent('all')"><i>🌍</i> Imigabane Yose</div>
-                            <div class="filter-option" data-continent="africa" onclick="filterByContinent('africa')"><i>🌍</i> Afurika</div>
-                            <div class="filter-option" data-continent="asia" onclick="filterByContinent('asia')"><i>🌏</i> Aziya</div>
-                            <div class="filter-option" data-continent="europe" onclick="filterByContinent('europe')"><i>🌍</i> Uburayi</div>
-                            <div class="filter-option" data-continent="north-america" onclick="filterByContinent('north-america')"><i>🌎</i> Amerika ya Ruguru</div>
-                            <div class="filter-option" data-continent="south-america" onclick="filterByContinent('south-america')"><i>🌎</i> Amerika y'Epfo</div>
-                            <div class="filter-option" data-continent="australia" onclick="filterByContinent('australia')"><i>🌏</i> Ositariya/Oceania</div>
-                            <div class="filter-option" data-continent="antarctica" onclick="filterByContinent('antarctica')"><i>❄️</i> Antaragitika</div>
-                            <div class="filter-option" data-continent="cosmic" onclick="filterByContinent('cosmic')"><i>🚀</i> Ikirere</div>
-                            <div class="filter-option" data-continent="worldwide" onclick="filterByContinent('worldwide')"><i>🌐</i> Isi Yose</div>
+                            <div class="filter-option active" data-continent="all" onclick="filterByContinent('all')"><svg class="af-ico" aria-hidden="true"><use href="#af-africa"></use></svg> Imigabane Yose</div>
+                            <div class="filter-option" data-continent="africa" onclick="filterByContinent('africa')"><svg class="af-ico" aria-hidden="true"><use href="#af-africa"></use></svg> Afurika</div>
+                            <div class="filter-option" data-continent="asia" onclick="filterByContinent('asia')"><svg class="af-ico" aria-hidden="true"><use href="#af-globe"></use></svg> Aziya</div>
+                            <div class="filter-option" data-continent="europe" onclick="filterByContinent('europe')"><svg class="af-ico" aria-hidden="true"><use href="#af-africa"></use></svg> Uburayi</div>
+                            <div class="filter-option" data-continent="north-america" onclick="filterByContinent('north-america')"><svg class="af-ico" aria-hidden="true"><use href="#af-globe"></use></svg> Amerika ya Ruguru</div>
+                            <div class="filter-option" data-continent="south-america" onclick="filterByContinent('south-america')"><svg class="af-ico" aria-hidden="true"><use href="#af-globe"></use></svg> Amerika y'Epfo</div>
+                            <div class="filter-option" data-continent="australia" onclick="filterByContinent('australia')"><svg class="af-ico" aria-hidden="true"><use href="#af-globe"></use></svg> Ositariya/Oceania</div>
+                            <div class="filter-option" data-continent="antarctica" onclick="filterByContinent('antarctica')"><svg class="af-ico" aria-hidden="true"><use href="#af-snow"></use></svg> Antaragitika</div>
+                            <div class="filter-option" data-continent="cosmic" onclick="filterByContinent('cosmic')"><svg class="af-ico" aria-hidden="true"><use href="#af-rocket"></use></svg> Ikirere</div>
+                            <div class="filter-option" data-continent="worldwide" onclick="filterByContinent('worldwide')"><svg class="af-ico" aria-hidden="true"><use href="#af-globe"></use></svg> Isi Yose</div>
                         </div>
                     </div>
 
                     <div class="filter-dropdown">
                         <button class="filter-dropdown-btn" id="categoryFilterBtn">
-                            <span><i>📌</i> <span id="selectedCategory">Ibyiciro Byose</span></span>
-                            <i>▼</i>
+                            <span><svg class="af-ico" aria-hidden="true"><use href="#af-pin"></use></svg> <span id="selectedCategory">Ibyiciro Byose</span></span>
+                            <svg class="af-ico" aria-hidden="true"><use href="#af-chev-down"></use></svg>
                         </button>
                         <div class="filter-dropdown-content">
-                            <div class="filter-option active" data-category="all" onclick="filterByCategory('all')"><i>📌</i> Ibyiciro Byose</div>
-                            <div class="filter-option" data-category="worldwide" onclick="filterByCategory('worldwide')"><i>🌐</i> Isi Yose</div>
-                            <div class="filter-option" data-category="cosmic" onclick="filterByCategory('cosmic')"><i>🚀</i> Inkuru z'Ikirere</div>
-                            <div class="filter-option" data-category="continental" onclick="filterByCategory('continental')"><i>🌍</i> Umugabane</div>
+                            <div class="filter-option active" data-category="all" onclick="filterByCategory('all')"><svg class="af-ico" aria-hidden="true"><use href="#af-pin"></use></svg> Ibyiciro Byose</div>
+                            <div class="filter-option" data-category="worldwide" onclick="filterByCategory('worldwide')"><svg class="af-ico" aria-hidden="true"><use href="#af-globe"></use></svg> Isi Yose</div>
+                            <div class="filter-option" data-category="cosmic" onclick="filterByCategory('cosmic')"><svg class="af-ico" aria-hidden="true"><use href="#af-rocket"></use></svg> Inkuru z'Ikirere</div>
+                            <div class="filter-option" data-category="continental" onclick="filterByCategory('continental')"><svg class="af-ico" aria-hidden="true"><use href="#af-africa"></use></svg> Umugabane</div>
                         </div>
                     </div>
 
                     <div class="filter-dropdown">
                         <button class="filter-dropdown-btn">
-                            <span><i>🔄</i> <span id="selectedSort">Ibiheruka</span></span>
-                            <i>▼</i>
+                            <span><svg class="af-ico" aria-hidden="true"><use href="#af-refresh"></use></svg> <span id="selectedSort">Ibiheruka</span></span>
+                            <svg class="af-ico" aria-hidden="true"><use href="#af-chev-down"></use></svg>
                         </button>
                         <div class="filter-dropdown-content">
-                            <div class="filter-option active" data-sort="newest" onclick="sortBy('newest')"><i>🆕</i> Ibiheruka</div>
-                            <div class="filter-option" data-sort="oldest" onclick="sortBy('oldest')"><i>📅</i> Ibya kera</div>
-                            <div class="filter-option" data-sort="most-liked" onclick="sortBy('most-liked')"><i>❤️</i> Byakunzwe cyane</div>
-                            <div class="filter-option" data-sort="most-commented" onclick="sortBy('most-commented')"><i>💬</i> Byasuwe cyane</div>
+                            <div class="filter-option active" data-sort="newest" onclick="sortBy('newest')"><svg class="af-ico" aria-hidden="true"><use href="#af-clock"></use></svg> Ibiheruka</div>
+                            <div class="filter-option" data-sort="oldest" onclick="sortBy('oldest')"><svg class="af-ico" aria-hidden="true"><use href="#af-calendar"></use></svg> Ibya kera</div>
+                            <div class="filter-option" data-sort="most-liked" onclick="sortBy('most-liked')"><svg class="af-ico" aria-hidden="true"><use href="#af-heart"></use></svg> Byakunzwe cyane</div>
+                            <div class="filter-option" data-sort="most-commented" onclick="sortBy('most-commented')"><svg class="af-ico" aria-hidden="true"><use href="#af-drum"></use></svg> Byasuwe cyane</div>
                         </div>
                     </div>
                 </div>
@@ -1046,9 +1106,9 @@ Urugero:
             <div id="activeFilters" style="display: none; margin-bottom: 15px;"></div>
 
             <div class="view-toggle" id="flyerViewToggle" role="group" aria-label="Uburyo bwo kureba urutonde">
-                <button type="button" class="view-btn active" data-view="cloud" onclick="setFlyerView('cloud')">☁️ Igicu</button>
-                <button type="button" class="view-btn" data-view="wall" onclick="setFlyerView('wall')" title="Inkuta y'amafoto igenda itwarurika">🌌 Inkuta</button>
-                <button type="button" class="view-btn" data-view="list" onclick="setFlyerView('list')">📋 Urutonde</button>
+                <button type="button" class="view-btn active" data-view="cloud" onclick="setFlyerView('cloud')"><svg class="af-ico" aria-hidden="true"><use href="#af-cloud"></use></svg> Igicu</button>
+                <button type="button" class="view-btn" data-view="wall" onclick="setFlyerView('wall')" title="Inkuta y'amafoto igenda itwarurika"><svg class="af-ico" aria-hidden="true"><use href="#af-wall"></use></svg> Inkuta</button>
+                <button type="button" class="view-btn" data-view="list" onclick="setFlyerView('list')"><svg class="af-ico" aria-hidden="true"><use href="#af-list"></use></svg> Urutonde</button>
             </div>
 
             <div id="flyersGrid" class="flyers-grid"></div>
@@ -1057,24 +1117,24 @@ Urugero:
 
         <aside class="quote-roll" id="quoteRoll" aria-label="Prominent figures quotes">
             <div class="quote-roll-header">
-                <h3>💬 Imenyekaniro</h3>
+                <h3><svg class="af-ico" aria-hidden="true"><use href="#af-drum"></use></svg> Imenyekaniro</h3>
                 <select id="quoteContinentSelect"
         class="quote-continent-select"
         aria-label="Hitamo itsinda"
         onchange="onQuoteCategoryChange(this.value)">
-    <optgroup label="🌍 Afurika">
-        <option value="africa-indigenous">🏺 Abasangwabutaka</option>
-        <option value="africa-kings">👑 Abami</option>
-        <option value="africa-warriors">⚔️ Intwari</option>
-        <option value="africa-heroes">🦸 Abarwanyi</option>
-        <option value="africa-wisemen">📜 Abanyabwenge</option>
+    <optgroup label="Afurika">
+        <option value="africa-indigenous">Abasangwabutaka</option>
+        <option value="africa-kings" selected>Abami</option>
+        <option value="africa-warriors">Intwari</option>
+        <option value="africa-heroes">Abarwanyi</option>
+        <option value="africa-wisemen">Abanyabwenge</option>
     </optgroup>
-    <optgroup label="🌐 Isi Yose">
-        <option value="worldwide-famous" selected>⭐ Abazwi</option>
-        <option value="worldwide-continental">🗺️ Abo ku migabane</option>
-        <option value="worldwide-popular">🔥 Abakunzwe</option>
-        <option value="worldwide-unpopular">❄️ Abatarakundwa</option>
-        <option value="worldwide-trending">📈 Abari ku isonga</option>
+    <optgroup label="Isi Yose">
+        <option value="worldwide-famous">Abazwi</option>
+        <option value="worldwide-continental">Abo ku migabane</option>
+        <option value="worldwide-popular">Abakunzwe</option>
+        <option value="worldwide-unpopular">Abatarakundwa</option>
+        <option value="worldwide-trending">Abari ku isonga</option>
     </optgroup>
 </select>
             </div>
@@ -1084,7 +1144,10 @@ Urugero:
                         class="quote-roll-arrow quote-roll-arrow--prev"
                         id="quoteRollPrev"
                         aria-label="Amagambo yabanjirije"
-                        onclick="quoteRollPrev()"></button>
+                        onclick="quoteRollPrev()">
+                    <svg class="af-ico arrow-h" aria-hidden="true"><use href="#af-chev-left"></use></svg>
+                    <svg class="af-ico arrow-v" aria-hidden="true"><use href="#af-chev-up"></use></svg>
+                </button>
 
                 <div class="quote-roll-list" id="quoteRollList"></div>
 
@@ -1092,15 +1155,21 @@ Urugero:
                         class="quote-roll-arrow quote-roll-arrow--next"
                         id="quoteRollNext"
                         aria-label="Amagambo akurikira"
-                        onclick="quoteRollNext()"></button>
+                        onclick="quoteRollNext()">
+                    <svg class="af-ico arrow-h" aria-hidden="true"><use href="#af-chev-right"></use></svg>
+                    <svg class="af-ico arrow-v" aria-hidden="true"><use href="#af-chev-down"></use></svg>
+                </button>
             </div>
         </aside>
         </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="ui-icons.js"></script>
     <script src="data/quotes.js"></script>
     <script src="script.js"></script>
     <script src="account-bar.js"></script>
+    <script src="data/history-by-day.js"></script>
+    <script src="history-calendar.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
           if (window.location.hash === '#collection' && typeof showTab === 'function') {
